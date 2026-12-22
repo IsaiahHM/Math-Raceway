@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="gaming">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maths Raceway</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <button id="home-bolt-btn" class="brand-icon-btn" type="button" title="Go to Home Page" aria-label="Go to Home Page">⚡</button>
+        <span class="brand-name">MATHS <span class="accent">RACEWAY</span></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="shop-btn" class="icon-btn shop-nav-btn" type="button" title="Spend coins on extra icons & app themes">
+          🛒 Shop
+        </button>
+        <button id="profile-btn" class="icon-btn profile-btn" type="button">
+          <span id="topbar-profile-icon" class="profile-avatar-badge" aria-hidden="true">👤</span>
+          <span id="topbar-profile-label">Sign In</span>
+          <span id="topbar-coins-chip" class="topbar-coins-chip hidden">🪙 <span id="topbar-coins-text">0</span></span>
+        </button>
+        <button id="sound-toggle" class="icon-btn" type="button" title="Toggle sound effects" aria-pressed="true">
+          🔊 Sound On
+        </button>
+      </div>
+    </header>
+
+    <!-- SCREEN 0: PLAY MODE SELECTOR -->
+    <main id="screen-mode" class="screen active">
+      <section class="hero-card">
+        <h1>Welcome to <span class="accent">Maths Raceway</span></h1>
+
+        <div class="mode-cards-grid">
+          <button id="mode-solo-btn" class="mode-card" type="button">
+            <span class="mode-icon" aria-hidden="true">🏃</span>
+            <strong class="mode-title">Solo</strong>
+            <span class="mode-desc">Practise at your own pace and track daily &amp; all-time personal bests.</span>
+            <span class="mode-cta">Play Solo →</span>
+          </button>
+
+          <button id="mode-duel-btn" class="mode-card" type="button">
+            <span class="mode-icon" aria-hidden="true">⚔️</span>
+            <strong class="mode-title">1 vs 1</strong>
+            <span class="mode-desc">Battle a friend head-to-head on the same questions and see who wins the crown!</span>
+            <span class="mode-cta">Host or Join →</span>
+          </button>
+
+          <button id="mode-group-btn" class="mode-card" type="button">
+            <span class="mode-icon" aria-hidden="true">🏆</span>
+            <strong class="mode-title">Group</strong>
+            <span class="mode-desc">Host up to 30 players with a shared room code and live leaderboard.</span>
+            <span class="mode-cta">Host or Join →</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 0B: MULTIPLAYER HOST OR JOIN -->
+    <main id="screen-mp-role" class="screen">
+      <section class="hero-card mp-role-card">
+        <div class="mp-top-nav">
+          <button id="mp-role-back-btn" class="ghost-btn" type="button">← Change Mode</button>
+          <span id="mp-role-badge" class="hud-tag">⚔️ 1 vs 1 Mode</span>
+        </div>
+
+        <h1 id="mp-role-title">1 vs 1 Sprint</h1>
+        <p id="mp-role-sub" class="hero-desc">Host a new match to get a code, or join an active room.</p>
+
+        <div class="role-cards-grid">
+          <button id="mp-host-btn" class="mode-card" type="button">
+            <span class="mode-icon" aria-hidden="true">👑</span>
+            <strong class="mode-title">Host Game</strong>
+            <span class="mode-desc">Pick the syllabus, year, topic &amp; difficulty and receive a room code to share.</span>
+            <span class="mode-cta">Choose Settings →</span>
+          </button>
+
+          <button id="mp-join-open-btn" class="mode-card" type="button">
+            <span class="mode-icon" aria-hidden="true">🎟️</span>
+            <strong class="mode-title">Join Game</strong>
+            <span class="mode-desc">Enter the host’s code to jump right into the lobby.</span>
+            <span class="mode-cta">Enter Code →</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 0C: JOIN BY CODE -->
+    <main id="screen-join" class="screen">
+      <section class="hero-card join-card">
+        <div class="mp-top-nav">
+          <button id="join-back-btn" class="ghost-btn" type="button">← Back</button>
+          <span id="join-mode-badge" class="hud-tag">⚔️ Join 1 vs 1</span>
+        </div>
+
+        <h1>Join a Sprint Room</h1>
+        <p id="join-sub" class="hero-desc">Enter a display name and the code shared by the host.</p>
+
+        <form id="join-form" class="join-form" novalidate>
+          <div id="join-profile-pill" class="waiting-pill hidden">
+            👤 Joining as <strong id="join-profile-name"></strong>
+          </div>
+          <div id="join-name-field" class="form-field">
+            <div class="field-label-row">
+              <label for="join-name-input">Display Name</label>
+              <button id="join-signin-shortcut-btn" class="link-btn" type="button">🔐 Sign In</button>
+            </div>
+            <input id="join-name-input" class="mp-input" type="text" maxlength="24" placeholder="Enter your display name..." />
+          </div>
+          <div class="form-field">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" class="mp-input code-input" type="text" maxlength="6" placeholder="E.g. K7M4P2" autocomplete="off" spellcheck="false" required />
+          </div>
+          <p id="join-error" class="form-error hidden" role="alert"></p>
+          <button id="join-submit-btn" class="primary-btn" type="submit">Join Room →</button>
+        </form>
+      </section>
+    </main>
+
+    <!-- SCREEN 1: SETUP / BRIEFING (SOLO HOME OR HOST SETTINGS) -->
+    <main id="screen-setup" class="screen">
+      <section class="hero-card">
+        <div class="mp-top-nav">
+          <button id="setup-back-mode-btn" class="ghost-btn" type="button">← Change Play Mode</button>
+          <span id="setup-mode-badge" class="hud-tag hidden">👑 Hosting 1 vs 1</span>
+        </div>
+        <h1>Welcome to <span class="accent">Maths Raceway</span></h1>
+
+        <div class="rules-strip">
+          <div class="rule-pill"><span class="rule-val">10</span><span class="rule-lbl">Questions</span></div>
+          <div class="rule-pill"><span class="rule-val">1–5s + 30s</span><span class="rule-lbl">Read + Timer</span></div>
+          <div class="rule-pill"><span class="rule-val">−3 pts/s</span><span class="rule-lbl">Speed Decay</span></div>
+          <div class="rule-pill"><span class="rule-val">0 pts</span><span class="rule-lbl">Wrong / Miss</span></div>
+          <div class="rule-pill"><span class="rule-val">A – F</span><span class="rule-lbl">Grade &amp; Advice</span></div>
+        </div>
+      </section>
+
+      <section class="selector-panel">
+        <div id="host-name-panel" class="host-name-panel hidden">
+          <div id="host-profile-pill" class="waiting-pill hidden">
+            👑 Hosting as <strong id="host-profile-name"></strong>
+          </div>
+          <div id="host-name-input-wrap" class="form-field host-name-input-wrap">
+            <div class="field-label-row">
+              <label for="host-name-input">Display Name</label>
+              <button id="host-signin-shortcut-btn" class="link-btn" type="button">🔐 Sign In</button>
+            </div>
+            <input id="host-name-input" class="mp-input" type="text" maxlength="24" placeholder="Enter a display name..." />
+            <p id="host-name-error" class="form-error hidden" role="alert"></p>
+          </div>
+        </div>
+        <div class="selector-block">
+          <div class="step-header">
+            <span class="step-num">1</span>
+            <div>
+              <h2>Choose Syllabus</h2>
+              <p class="step-hint">Select New Zealand or Australia</p>
+            </div>
+          </div>
+          <div id="country-grid" class="country-grid" role="radiogroup" aria-label="Syllabus"></div>
+        </div>
+
+        <div class="selector-block">
+          <div class="step-header">
+            <span class="step-num">2</span>
+            <div>
+              <h2>Choose Year Level</h2>
+            </div>
+          </div>
+          <div id="year-grid" class="year-grid" role="radiogroup" aria-label="Year level"></div>
+        </div>
+
+        <div class="selector-block">
+          <div class="step-header">
+            <span class="step-num">3</span>
+            <div>
+              <h2>Choose Topic</h2>
+            </div>
+          </div>
+          <div id="topic-grid" class="topic-grid" role="radiogroup" aria-label="Maths topic"></div>
+        </div>
+
+        <div class="selector-block">
+          <div class="step-header">
+            <span class="step-num">4</span>
+            <div>
+              <h2>Choose Difficulty</h2>
+            </div>
+          </div>
+          <div id="group-diff-mode-wrap" class="group-diff-mode-wrap hidden">
+            <div id="group-diff-mode-grid" class="country-grid" role="radiogroup" aria-label="Group difficulty mode"></div>
+            <p id="group-diff-default-hint" class="step-hint group-diff-default-hint hidden">
+              Default difficulty for newly joined players (customise each player in the lobby):
+            </p>
+          </div>
+          <div id="difficulty-grid" class="difficulty-grid" role="radiogroup" aria-label="Difficulty level"></div>
+        </div>
+
+        <div id="group-question-mode-block" class="selector-block hidden">
+          <div class="step-header">
+            <span class="step-num">5</span>
+            <div>
+              <h2>Choose Question Mode</h2>
+              <p class="step-hint">Choose whether everyone gets the same questions or different ones</p>
+            </div>
+          </div>
+          <div id="group-qmode-grid" class="country-grid" role="radiogroup" aria-label="Group question mode"></div>
+        </div>
+
+        <div class="launch-bar">
+          <div class="selection-summary">
+            <span class="summary-label">Selected Sprint:</span>
+            <strong id="selection-text">Year 9 (Phase 4) — Number • Mixed</strong>
+          </div>
+          <button id="start-btn" class="primary-btn" type="button">
+            Start Sprint →
+          </button>
+        </div>
+      </section>
+
+      <section class="grade-legend-card">
+        <h3>Grading Scale</h3>
+        <div class="grade-scale-row">
+          <div class="grade-chip grade-a"><strong>A</strong><span>1000–750</span></div>
+          <div class="grade-chip grade-b"><strong>B</strong><span>750–500</span></div>
+          <div class="grade-chip grade-c"><strong>C</strong><span>500–300</span></div>
+          <div class="grade-chip grade-d"><strong>D</strong><span>300–150</span></div>
+          <div class="grade-chip grade-f"><strong>F</strong><span>150–0</span></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 1B: MULTIPLAYER LOBBY -->
+    <main id="screen-lobby" class="screen">
+      <section class="hero-card lobby-card">
+        <div class="mp-top-nav">
+          <button id="lobby-leave-btn" class="ghost-btn" type="button">← Leave Lobby</button>
+          <span id="lobby-mode-badge" class="hud-tag">⚔️ 1 vs 1 Lobby</span>
+        </div>
+
+        <div class="lobby-code-box">
+          <span class="summary-label">Share This Room Code</span>
+          <div class="lobby-code-row">
+            <strong id="lobby-code-text" class="lobby-code-text">------</strong>
+            <button id="copy-code-btn" class="secondary-btn" type="button">📋 Copy Code</button>
+          </div>
+        </div>
+
+        <p id="lobby-settings-summary" class="results-context"></p>
+
+        <div class="lobby-players-wrap">
+          <div class="lobby-players-head">
+            <h2 id="lobby-players-count">Players Joined (1 / 2)</h2>
+          </div>
+          <div id="lobby-players-list" class="lobby-players-list"></div>
+        </div>
+
+        <div id="lobby-host-controls" class="lobby-actions hidden">
+          <div id="lobby-host-role-wrap" class="lobby-host-role-wrap hidden">
+            <span class="summary-label">Choose How You Host</span>
+            <div id="lobby-host-role-grid" class="country-grid" role="radiogroup" aria-label="Host participation mode">
+              <button id="host-role-play-btn" class="diff-btn selected" type="button" role="radio" aria-checked="true">
+                <div class="diff-top">
+                  <span aria-hidden="true">🎮</span>
+                  <span>Play as Host</span>
+                </div>
+                <span class="diff-desc">Play questions and compete on the leaderboard</span>
+              </button>
+              <button id="host-role-watch-btn" class="diff-btn" type="button" role="radio" aria-checked="false">
+                <div class="diff-top">
+                  <span aria-hidden="true">📺</span>
+                  <span>Live Leaderboard Only</span>
+                </div>
+                <span class="diff-desc">Don’t play—run a live leaderboard screen for players to watch</span>
+              </button>
+            </div>
+          </div>
+          <p id="lobby-host-hint" class="step-hint">Waiting for at least 1 player to join...</p>
+          <button id="lobby-start-btn" class="primary-btn" type="button" disabled>
+            Start Game →
+          </button>
+        </div>
+
+        <div id="lobby-guest-wait" class="lobby-actions hidden">
+          <div id="lobby-guest-wait-pill" class="waiting-pill">⏳ Waiting for host to start the sprint...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 2: ACTIVE GAMEPLAY -->
+    <main id="screen-game" class="screen">
+      <div class="hud-bar">
+        <div class="hud-left">
+          <button id="quit-btn" class="ghost-btn" type="button">← Exit Sprint</button>
+        </div>
+        <div class="hud-center">
+          <span id="question-counter" class="q-counter">Question 1 / 10</span>
+          <div id="progress-pips" class="progress-pips" aria-label="Question progress"></div>
+        </div>
+        <div class="hud-right">
+          <div class="score-box">
+            <span class="score-lbl">Score</span>
+            <span id="live-score" class="score-val">0 <small>pts</small></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1v1 Head-to-Head VS Strip -->
+      <section id="duel-vs-bar" class="duel-vs-bar hidden" aria-live="polite"></section>
+
+      <div id="game-layout" class="game-layout">
+        <div class="game-main-col">
+          <section id="sprint-motion-card" class="motion-world-card" aria-live="polite">
+            <div class="motion-world-head">
+              <span id="motion-world-status" class="motion-world-status">🏃 Sprinting forward at steady pace</span>
+              <span id="motion-world-speed" class="motion-world-speed">Grade Pace: —</span>
+            </div>
+            <canvas id="sprint-motion-canvas" class="motion-world-canvas" aria-label="Runner sprinting through themed world"></canvas>
+          </section>
+
+          <section class="timer-card">
+            <div class="timer-top">
+              <span id="potential-pts" class="pts-val">+100 pts</span>
+            </div>
+            <div class="timer-track">
+              <div id="timer-fill" class="timer-fill"></div>
+            </div>
+          </section>
+
+          <section class="question-card">
+            <h2 id="q-prompt" class="q-prompt">Question text loads here...</h2>
+
+            <div id="options-grid" class="options-grid"></div>
+
+            <div id="feedback-box" class="feedback-box hidden" aria-live="polite">
+              <div class="feedback-main">
+                <div id="feedback-status" class="feedback-status"></div>
+                <p id="feedback-explanation" class="feedback-explanation"></p>
+              </div>
+              <div class="feedback-actions">
+                <button id="next-btn" class="primary-btn" type="button">
+                  Next Question →
+                </button>
+                <div id="mp-wait-banner" class="mp-wait-banner hidden">
+                  <span id="mp-wait-text">⏳ Waiting for opponent...</span>
+                  <button id="host-force-next-btn" class="ghost-btn hidden" type="button">Skip Wait →</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Group Live Leaderboard -->
+        <aside id="group-leaderboard-card" class="group-leaderboard-card hidden" aria-label="Live Group Leaderboard">
+          <div class="lb-head">
+            <h3>🏆 Live Leaderboard</h3>
+            <span id="lb-your-rank" class="lb-rank-pill">Rank #1</span>
+          </div>
+          <div id="lb-submission-status" class="lb-sub-status">0 / 0 answered this question</div>
+          <div id="group-leaderboard-list" class="group-leaderboard-list"></div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- SCREEN 2B: HOST LIVE LEADERBOARD DISPLAY (WATCH MODE) -->
+    <main id="screen-host-watch" class="screen">
+      <div class="hud-bar">
+        <div class="hud-left">
+          <button id="watch-quit-btn" class="ghost-btn" type="button">← End Session</button>
+          <span id="watch-room-badge" class="hud-tag">📺 Room: ------</span>
+        </div>
+        <div class="hud-center">
+          <span id="watch-question-counter" class="q-counter">Question 1 / 10</span>
+          <div id="watch-progress-pips" class="progress-pips" aria-label="Question progress"></div>
+        </div>
+        <div class="hud-right">
+          <button id="watch-force-next-btn" class="ghost-btn" type="button">Skip Wait →</button>
+        </div>
+      </div>
+
+      <section class="hero-card watch-banner-card">
+        <span id="watch-settings-tag" class="subtopic-pill">New Zealand • Year 9 • Number</span>
+        <h1 id="watch-status-heading" class="watch-status-heading">Live Group Leaderboard</h1>
+        <p id="watch-question-preview" class="watch-question-preview"></p>
+        <div id="watch-submission-pill" class="waiting-pill">0 / 0 players answered this question</div>
+      </section>
+
+      <section class="watch-board-card">
+        <div class="section-head">
+          <h2>🏆 Live Standings</h2>
+          <span id="watch-player-count" class="lb-rank-pill">0 Players</span>
+        </div>
+        <div id="watch-leaderboard-list" class="watch-leaderboard-list"></div>
+      </section>
+    </main>
+
+    <!-- SCREEN 3: RESULTS & PRACTICE ADVICE -->
+    <main id="screen-results" class="screen">
+      <section id="results-hero" class="results-hero">
+        <div id="grade-orb" class="grade-orb">
+          <span id="final-grade" class="final-grade">A</span>
+        </div>
+        <div class="results-title-area">
+          <div class="results-badges-row">
+            <span id="final-tier" class="tier-badge">Maths Raceway Legend</span>
+            <span id="practice-mode-badge" class="pb-badge pb-practice hidden">🎯 Targeted Practice</span>
+            <span id="coins-earned-badge" class="pb-badge pb-gold hidden">🪙 +0 Coins</span>
+            <span id="pb-daily-badge" class="pb-badge hidden">🔥 New Daily Best!</span>
+            <span id="pb-alltime-badge" class="pb-badge pb-gold hidden">👑 New All-Time PB!</span>
+          </div>
+          <h1 id="final-score-heading">842 / 1,000 pts</h1>
+          <p id="final-summary" class="results-summary"></p>
+          <p id="results-context" class="results-context"></p>
+        </div>
+      </section>
+
+      <section id="mp-results-card" class="mp-results-card hidden">
+        <div class="section-head">
+          <h2 id="mp-results-title">⚔️ Final Match Results</h2>
+          <span id="mp-winner-banner" class="tier-badge">Winner</span>
+        </div>
+        <div id="mp-standings-list" class="mp-standings-list"></div>
+      </section>
+
+      <section id="results-coins-card" class="coins-results-card hidden" aria-live="polite">
+        <div class="coins-results-left">
+          <span class="coins-big-icon" aria-hidden="true">🪙</span>
+          <div>
+            <strong id="results-coins-title" class="coins-results-title">+0 Coins Earned</strong>
+            <p id="results-coins-desc" class="coins-results-desc">Saved to your profile (1 coin per 10 pts)</p>
+          </div>
+        </div>
+        <button id="results-signin-btn" class="secondary-btn hidden" type="button">
+          🔐 Sign In →
+        </button>
+      </section>
+
+      <section id="results-stats-grid" class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Accuracy</span>
+          <strong id="stat-accuracy" class="stat-value">8 / 10</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Avg Time</span>
+          <strong id="stat-avg-time" class="stat-value">6.2s</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Fastest Correct</span>
+          <strong id="stat-fastest" class="stat-value">2.1s</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Best Streak</span>
+          <strong id="stat-streak" class="stat-value">5</strong>
+        </div>
+      </section>
+
+      <section id="results-advice-card" class="advice-card">
+        <div class="section-head">
+          <h2>🎯 Personalised Practice Advice</h2>
+          <span id="advice-subtitle" class="section-sub">Based on the questions you missed or got wrong</span>
+        </div>
+        <div id="advice-list" class="advice-list"></div>
+      </section>
+
+      <section id="results-review-card" class="review-card">
+        <div class="section-head">
+          <h2>📋 Question-by-Question Breakdown</h2>
+          <button id="copy-report-btn" class="ghost-btn" type="button">📋 Copy Results</button>
+        </div>
+        <div id="review-list" class="review-list"></div>
+      </section>
+
+      <div class="results-actions">
+        <button id="mp-play-again-btn" class="primary-btn hidden" type="button">
+          Play Again ↻
+        </button>
+        <button id="mp-home-btn" class="secondary-btn hidden" type="button">
+          Return to Home
+        </button>
+        <div id="mp-joiner-wait-msg" class="waiting-pill hidden">
+          ⏳ Waiting for host to play again or return home...
+        </div>
+        <button id="practice-missed-btn" class="primary-btn hidden" type="button">
+          🎯 Practise Missed Topics
+        </button>
+        <button id="play-again-btn" class="secondary-btn" type="button">
+          Sprint Full Topic Again ↻
+        </button>
+        <button id="change-topic-btn" class="secondary-btn" type="button">
+          Change Country / Year / Topic
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- SIGN IN / ACCOUNT MODAL -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card auth-modal-card">
+      <div id="auth-main-view">
+        <div class="modal-header">
+          <div>
+            <h2 id="auth-modal-title">⚡ Sign In to Maths Raceway</h2>
+            <p class="modal-sub">Sign in with your email, password &amp; username — or continue with Google or Apple</p>
+          </div>
+          <button id="close-auth-btn" class="icon-btn" type="button" aria-label="Close sign in">✕ Close</button>
+        </div>
+
+        <form id="auth-form" class="auth-form" novalidate>
+          <div class="form-field">
+            <label for="auth-email-input">Email</label>
+            <input id="auth-email-input" class="mp-input" type="email" autocomplete="email" placeholder="you@example.com" required />
+          </div>
+
+          <div class="form-field">
+            <label for="auth-password-input">Password</label>
+            <input id="auth-password-input" class="mp-input" type="password" autocomplete="current-password" placeholder="Enter your password..." required />
+          </div>
+
+          <div class="form-field">
+            <label for="auth-username-input">Username</label>
+            <input id="auth-username-input" class="mp-input" type="text" maxlength="24" autocomplete="username" placeholder="Shown on your profile &amp; in 1 vs 1 / Group..." required />
+            <span class="auth-field-hint">Other players will see this username when you play 1 vs 1 or Group.</span>
+          </div>
+
+          <p id="auth-error" class="form-error hidden" role="alert"></p>
+
+          <button id="auth-submit-btn" class="primary-btn auth-submit-btn" type="submit">
+            Sign In →
+          </button>
+        </form>
+
+        <div class="auth-divider"><span>or continue with</span></div>
+
+        <div class="oauth-grid">
+          <button id="auth-google-btn" class="oauth-btn oauth-google" type="button">
+            <svg class="oauth-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#EA4335" d="M12 5.04c1.64 0 3.11.56 4.27 1.66l3.2-3.2C17.53 1.7 14.94.6 12 .6 7.42.6 3.47 3.23 1.56 7.06l3.73 2.9C6.18 7.16 8.85 5.04 12 5.04z"/>
+              <path fill="#4285F4" d="M23.49 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.44a5.5 5.5 0 0 1-2.39 3.61l3.69 2.86c2.16-1.99 3.75-4.92 3.75-8.66z"/>
+              <path fill="#FBBC05" d="M5.29 14.04A7.19 7.19 0 0 1 4.92 12c0-.71.13-1.4.37-2.04l-3.73-2.9A11.4 11.4 0 0 0 .6 12c0 1.84.44 3.58 1.22 5.12l3.47-3.08z"/>
+              <path fill="#34A853" d="M12 23.4c3.08 0 5.66-1.02 7.55-2.77l-3.69-2.86c-1.02.68-2.33 1.09-3.86 1.09-3.15 0-5.82-2.12-6.77-4.98l-3.47 3.08C3.47 20.77 7.42 23.4 12 23.4z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
+          <button id="auth-apple-btn" class="oauth-btn oauth-apple" type="button">
+            <svg class="oauth-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M16.36 12.76c-.02-2.21 1.8-3.28 1.88-3.33-1.03-1.5-2.63-1.71-3.19-1.73-1.35-.14-2.66.8-3.35.8-.7 0-1.76-.78-2.9-.76-1.48.02-2.86.87-3.62 2.2-1.56 2.7-.4 6.68 1.11 8.86.74 1.07 1.61 2.27 2.76 2.23 1.11-.04 1.54-.72 2.88-.72 1.34 0 1.72.72 2.89.69 1.2-.02 1.95-1.08 2.68-2.15.86-1.25 1.2-2.46 1.22-2.53-.03-.01-2.34-.9-2.36-3.56zM14.17 6.3c.61-.75 1.03-1.77.91-2.8-.88.04-1.97.59-2.6 1.33-.56.65-1.06 1.7-.93 2.71.99.08 2.01-.5 2.62-1.24z"/>
+            </svg>
+            <span>Continue with Apple</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="auth-provider-view" class="hidden">
+        <div class="mp-top-nav">
+          <button id="auth-provider-back-btn" class="ghost-btn" type="button">← Back</button>
+          <button id="close-auth-provider-btn" class="icon-btn" type="button" aria-label="Close sign in">✕ Close</button>
+        </div>
+
+        <div class="auth-provider-header">
+          <div id="auth-provider-logo" class="auth-provider-logo" aria-hidden="true"></div>
+          <div>
+            <h2 id="auth-provider-title">Continue with Google</h2>
+            <p id="auth-provider-sub" class="modal-sub">Enter your Google account email and pick your player username</p>
+          </div>
+        </div>
+
+        <div id="auth-saved-wrap" class="auth-saved-wrap hidden">
+          <span class="auth-saved-label">Saved Accounts</span>
+          <div id="auth-saved-list" class="auth-saved-list"></div>
+        </div>
+
+        <form id="auth-provider-form" class="auth-form" novalidate>
+          <div class="form-field">
+            <label id="auth-provider-email-label" for="auth-provider-email">Google Email</label>
+            <input id="auth-provider-email" class="mp-input" type="email" autocomplete="email" placeholder="you@gmail.com" required />
+          </div>
+
+          <div class="form-field">
+            <label for="auth-provider-username">Username</label>
+            <input id="auth-provider-username" class="mp-input" type="text" maxlength="24" placeholder="Shown on your profile &amp; in 1 vs 1 / Group..." required />
+            <span class="auth-field-hint">Other players will see this username when you play 1 vs 1 or Group.</span>
+          </div>
+
+          <p id="auth-provider-error" class="form-error hidden" role="alert"></p>
+
+          <button id="auth-provider-submit-btn" class="primary-btn auth-submit-btn" type="submit">
+            Sign In with Google →
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE MODAL: ALL-TIME PERSONAL BESTS -->
+  <div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="profile-modal-title"><span id="profile-modal-icon" aria-hidden="true">👤</span> Player Profile &amp; All-Time Bests</h2>
+          <p class="modal-sub">Track your highest all-time scores alongside today’s daily bests</p>
+        </div>
+        <button id="close-profile-btn" class="icon-btn" type="button" aria-label="Close profile">✕ Close</button>
+      </div>
+
+      <div id="profile-account-bar" class="profile-account-bar">
+        <div class="profile-account-meta">
+          <span id="profile-provider-badge" class="rec-pill">📧 Email</span>
+          <span id="profile-account-email" class="profile-account-email"></span>
+        </div>
+        <button id="signout-btn" class="ghost-btn danger-ghost" type="button">Sign Out</button>
+      </div>
+
+      <div class="profile-avatar-section">
+        <span class="profile-avatar-label">Choose Profile Icon</span>
+        <div id="profile-icon-grid" class="profile-icon-grid" role="radiogroup" aria-label="Profile icon"></div>
+      </div>
+
+      <div class="profile-name-row">
+        <label for="student-name-input">Player Username</label>
+        <div class="name-input-wrap">
+          <input id="student-name-input" type="text" maxlength="24" placeholder="Enter your player username..." />
+          <button id="save-name-btn" class="ghost-btn" type="button">Save</button>
+        </div>
+        <p id="profile-coin-status" class="profile-coin-status"></p>
+      </div>
+
+      <div class="profile-coins-banner">
+        <div class="coins-results-left">
+          <span class="coins-big-icon" aria-hidden="true">🪙</span>
+          <div>
+            <span class="stat-label">Saved Coin Balance</span>
+            <strong id="prof-coins" class="profile-coins-val">0 Coins</strong>
+          </div>
+        </div>
+        <span class="coins-rate-pill">Earn 1 Coin per 10 Points</span>
+      </div>
+
+      <div class="profile-stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">All-Time Highest Score</span>
+          <strong id="prof-best-score" class="stat-value">—</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Highest Grade</span>
+          <strong id="prof-best-grade" class="stat-value">—</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Sprints</span>
+          <strong id="prof-total-runs" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Average Score</span>
+          <strong id="prof-avg-score" class="stat-value">—</strong>
+        </div>
+      </div>
+
+      <div class="profile-records-section">
+        <div class="section-head">
+          <h3>🏆 All-Time Personal Bests by Year, Topic &amp; Difficulty</h3>
+          <button id="reset-profile-btn" class="ghost-btn danger-ghost" type="button">Reset Stats</button>
+        </div>
+        <div id="profile-records-list" class="records-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHOP MODAL: EXTRA ICONS & APP THEMES -->
+  <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shop-modal-title">
+    <div class="modal-card shop-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="shop-modal-title">🛒 Maths Raceway Shop</h2>
+          <p class="modal-sub">Spend your earned coins on extra profile icons and custom app themes</p>
+        </div>
+        <div class="shop-header-actions">
+          <span id="shop-balance-pill" class="coins-pill shop-balance-badge">🪙 0 Coins</span>
+          <button id="close-shop-btn" class="icon-btn" type="button" aria-label="Close shop">✕ Close</button>
+        </div>
+      </div>
+
+      <div id="shop-signin-banner" class="coins-results-card locked hidden">
+        <div class="coins-results-left">
+          <span class="coins-big-icon" aria-hidden="true">🔒</span>
+          <div>
+            <strong class="coins-results-title">Sign In to Unlock Shop Purchases</strong>
+            <p class="coins-results-desc">Sign in with your email, Google, or Apple account so coins and purchased items save to your profile.</p>
+          </div>
+        </div>
+        <button id="shop-open-profile-btn" class="secondary-btn" type="button">🔐 Sign In →</button>
+      </div>
+
+      <div class="shop-section">
+        <div class="section-head">
+          <h3>🎨 App Themes</h3>
+          <span class="section-sub">Apply any unlocked theme to transform the app</span>
+        </div>
+        <div id="shop-themes-grid" class="shop-themes-grid"></div>
+      </div>
+
+      <div class="shop-section">
+        <div class="section-head">
+          <h3>✨ Extra Profile Icons</h3>
+          <span class="section-sub">Unlock 48 unique icons (20 to 1,000 Coins) to equip on your Profile button</span>
+        </div>
+        <div id="shop-icons-grid" class="shop-icons-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
