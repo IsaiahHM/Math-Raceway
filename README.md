@@ -15,3 +15,11 @@ ruby server.rb 8766
 ```
 
 Then open `http://127.0.0.1:8766/` in your browser.
+
+## Deploying to Cloudflare Workers (Solo + 1 vs 1 + Group)
+
+1. Log in to [dash.cloudflare.com](https://dash.cloudflare.com) and go to **Workers & Pages → Create → Workers → Import a repository**.
+2. Connect your GitHub repository (`IsaiahHM/Math-Raceway`).
+3. Keep the default deploy command (`npx wrangler deploy`) and click **Save and Deploy**.
+
+Cloudflare serves the frontend via Workers Static Assets (`wrangler.jsonc`) and runs live 1 vs 1 / Group rooms in a SQLite-backed Durable Object (`RacewayRoom` in `src/worker.js`).
