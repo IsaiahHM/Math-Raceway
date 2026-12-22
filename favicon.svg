@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="20%" r="85%">
+      <stop offset="0%" stop-color="#2e1065"/>
+      <stop offset="60%" stop-color="#120b28"/>
+      <stop offset="100%" stop-color="#05030b"/>
+    </radialGradient>
+    <linearGradient id="bolt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bae6fd"/>
+      <stop offset="45%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="rail" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" rx="40" fill="url(#bg)"/>
+  <rect x="4" y="4" width="172" height="172" rx="36" fill="none" stroke="#ec4899" stroke-opacity="0.7" stroke-width="3"/>
+  <!-- Perspective track lines -->
+  <path d="M26 160 L72 114 M154 160 L108 114" stroke="url(#rail)" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+  <path d="M90 158 L90 144 M90 134 L90 122" stroke="#bae6fd" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+  <!-- Glowing Bolt -->
+  <path d="M102 22 L48 96 L86 96 L74 152 L134 74 L94 74 Z" fill="url(#bolt)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+</svg>
