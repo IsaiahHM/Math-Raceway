@@ -224,10 +224,7 @@ const els = {
   joinBackBtn: document.getElementById('join-back-btn'),
   joinModeBadge: document.getElementById('join-mode-badge'),
   joinSub: document.getElementById('join-sub'),
-  joinProfilePill: document.getElementById('join-profile-pill'),
-  joinProfileName: document.getElementById('join-profile-name'),
   joinNameField: document.getElementById('join-name-field'),
-  joinSigninShortcutBtn: document.getElementById('join-signin-shortcut-btn'),
   joinForm: document.getElementById('join-form'),
   joinNameInput: document.getElementById('join-name-input'),
   joinCodeInput: document.getElementById('join-code-input'),
@@ -237,10 +234,7 @@ const els = {
   setupBackModeBtn: document.getElementById('setup-back-mode-btn'),
   setupModeBadge: document.getElementById('setup-mode-badge'),
   hostNamePanel: document.getElementById('host-name-panel'),
-  hostProfilePill: document.getElementById('host-profile-pill'),
-  hostProfileName: document.getElementById('host-profile-name'),
   hostNameInputWrap: document.getElementById('host-name-input-wrap'),
-  hostSigninShortcutBtn: document.getElementById('host-signin-shortcut-btn'),
   hostNameInput: document.getElementById('host-name-input'),
   hostNameError: document.getElementById('host-name-error'),
 
@@ -321,7 +315,6 @@ const els = {
   resultsCoinsCard: document.getElementById('results-coins-card'),
   resultsCoinsTitle: document.getElementById('results-coins-title'),
   resultsCoinsDesc: document.getElementById('results-coins-desc'),
-  resultsSigninBtn: document.getElementById('results-signin-btn'),
   resultsStatsGrid: document.getElementById('results-stats-grid'),
   resultsAdviceCard: document.getElementById('results-advice-card'),
   resultsReviewCard: document.getElementById('results-review-card'),
@@ -348,43 +341,10 @@ const els = {
   playAgainBtn: document.getElementById('play-again-btn'),
   changeTopicBtn: document.getElementById('change-topic-btn'),
 
-  authModal: document.getElementById('auth-modal'),
-  authMainView: document.getElementById('auth-main-view'),
-  closeAuthBtn: document.getElementById('close-auth-btn'),
-  authForm: document.getElementById('auth-form'),
-  authEmailInput: document.getElementById('auth-email-input'),
-  authPasswordInput: document.getElementById('auth-password-input'),
-  authUsernameInput: document.getElementById('auth-username-input'),
-  authError: document.getElementById('auth-error'),
-  authSubmitBtn: document.getElementById('auth-submit-btn'),
-  authGoogleBtn: document.getElementById('auth-google-btn'),
-  authAppleBtn: document.getElementById('auth-apple-btn'),
-  authProviderView: document.getElementById('auth-provider-view'),
-  authProviderBackBtn: document.getElementById('auth-provider-back-btn'),
-  closeAuthProviderBtn: document.getElementById('close-auth-provider-btn'),
-  authProviderLogo: document.getElementById('auth-provider-logo'),
-  authProviderTitle: document.getElementById('auth-provider-title'),
-  authProviderSub: document.getElementById('auth-provider-sub'),
-  authSavedWrap: document.getElementById('auth-saved-wrap'),
-  authSavedList: document.getElementById('auth-saved-list'),
-  authProviderForm: document.getElementById('auth-provider-form'),
-  authProviderEmailLabel: document.getElementById('auth-provider-email-label'),
-  authProviderEmail: document.getElementById('auth-provider-email'),
-  authProviderUsername: document.getElementById('auth-provider-username'),
-  authProviderError: document.getElementById('auth-provider-error'),
-  authProviderSubmitBtn: document.getElementById('auth-provider-submit-btn'),
-
   profileModal: document.getElementById('profile-modal'),
   closeProfileBtn: document.getElementById('close-profile-btn'),
   profileModalIcon: document.getElementById('profile-modal-icon'),
-  profileAccountBar: document.getElementById('profile-account-bar'),
-  profileProviderBadge: document.getElementById('profile-provider-badge'),
-  profileAccountEmail: document.getElementById('profile-account-email'),
-  signoutBtn: document.getElementById('signout-btn'),
   profileIconGrid: document.getElementById('profile-icon-grid'),
-  studentNameInput: document.getElementById('student-name-input'),
-  saveNameBtn: document.getElementById('save-name-btn'),
-  profileCoinStatus: document.getElementById('profile-coin-status'),
   profCoins: document.getElementById('prof-coins'),
   profBestScore: document.getElementById('prof-best-score'),
   profBestGrade: document.getElementById('prof-best-grade'),
@@ -396,8 +356,6 @@ const els = {
   shopModal: document.getElementById('shop-modal'),
   closeShopBtn: document.getElementById('close-shop-btn'),
   shopBalancePill: document.getElementById('shop-balance-pill'),
-  shopSigninBanner: document.getElementById('shop-signin-banner'),
-  shopOpenProfileBtn: document.getElementById('shop-open-profile-btn'),
   shopThemesGrid: document.getElementById('shop-themes-grid'),
   shopIconsGrid: document.getElementById('shop-icons-grid'),
 };
@@ -527,14 +485,23 @@ function consumeLegacyMigrationProfile() {
 }
 
 function loadProfile() {
-  const acct = getCurrentAccount();
-  if (acct) {
-    return normalizeProfile(acct.profile);
-  }
   try {
     const raw = localStorage.getItem(GUEST_STORAGE_KEY);
-    if (!raw) return createEmptyProfile();
-    return normalizeProfile(JSON.parse(raw));
+    if (raw) {
+      return normalizeProfile(JSON.parse(raw));
+    }
+    const acct = getCurrentAccount();
+    if (acct && acct.profile) {
+      const migrated = normalizeProfile(acct.profile);
+      saveProfile(migrated);
+      return migrated;
+    }
+    const legacy = consumeLegacyMigrationProfile();
+    if (legacy) {
+      saveProfile(legacy);
+      return legacy;
+    }
+    return createEmptyProfile();
   } catch {
     return createEmptyProfile();
   }
@@ -542,45 +509,11 @@ function loadProfile() {
 
 function saveProfile(profile) {
   const clean = normalizeProfile(profile);
-  const { currentAccountId } = loadSession();
-  if (currentAccountId) {
-    const accounts = loadAccountsMap();
-    if (accounts[currentAccountId]) {
-      accounts[currentAccountId].profile = clean;
-      saveAccountsMap(accounts);
-      return;
-    }
-  }
   try {
     localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(clean));
   } catch {
     // Ignore storage quota errors
   }
-}
-
-async function hashPassword(email, password) {
-  const payload = `${email.trim().toLowerCase()}::${password}`;
-  if (window.crypto?.subtle && window.TextEncoder) {
-    const buf = await window.crypto.subtle.digest(
-      'SHA-256',
-      new TextEncoder().encode(payload)
-    );
-    return Array.from(new Uint8Array(buf))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  let h = 2166136261;
-  for (let i = 0; i < payload.length; i++) {
-    h ^= payload.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return `fnv_${(h >>> 0).toString(16)}`;
-}
-
-function formatProviderBadge(provider) {
-  if (provider === 'google') return '🔵 Google Account';
-  if (provider === 'apple') return '🍎 Apple Account';
-  return '📧 Email Account';
 }
 
 function applyActiveTheme() {
@@ -590,215 +523,14 @@ function applyActiveTheme() {
 
 function updateTopbarProfile() {
   const profile = loadProfile();
-  const savedName = getSavedProfileName();
-  const signedIn = Boolean(savedName);
   const coinStr = `${profile.coins.toLocaleString()} Coin${profile.coins === 1 ? '' : 's'}`;
 
-  els.topbarProfileIcon.textContent = signedIn ? profile.avatar : '👤';
-  els.topbarProfileLabel.textContent = signedIn ? savedName : 'Sign In';
-  els.topbarCoinsChip.classList.toggle('hidden', !signedIn);
+  els.topbarProfileIcon.textContent = profile.avatar;
+  els.topbarProfileLabel.textContent = 'Profile';
+  els.topbarCoinsChip.classList.remove('hidden');
   els.topbarCoinsText.textContent = profile.coins.toLocaleString();
-  els.profileBtn.title = signedIn
-    ? `${savedName}’s Profile • ${coinStr}`
-    : 'Sign in with Email, Google or Apple to earn coins & set your username';
+  els.profileBtn.title = `Player Profile • ${coinStr} (Saved on this device)`;
   els.profileModalIcon.textContent = profile.avatar;
-}
-
-const PROVIDER_SVGS = {
-  google: `<svg class="oauth-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 5.04c1.64 0 3.11.56 4.27 1.66l3.2-3.2C17.53 1.7 14.94.6 12 .6 7.42.6 3.47 3.23 1.56 7.06l3.73 2.9C6.18 7.16 8.85 5.04 12 5.04z"/><path fill="#4285F4" d="M23.49 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.44a5.5 5.5 0 0 1-2.39 3.61l3.69 2.86c2.16-1.99 3.75-4.92 3.75-8.66z"/><path fill="#FBBC05" d="M5.29 14.04A7.19 7.19 0 0 1 4.92 12c0-.71.13-1.4.37-2.04l-3.73-2.9A11.4 11.4 0 0 0 .6 12c0 1.84.44 3.58 1.22 5.12l3.47-3.08z"/><path fill="#34A853" d="M12 23.4c3.08 0 5.66-1.02 7.55-2.77l-3.69-2.86c-1.02.68-2.33 1.09-3.86 1.09-3.15 0-5.82-2.12-6.77-4.98l-3.47 3.08C3.47 20.77 7.42 23.4 12 23.4z"/></svg>`,
-  apple: `<svg class="oauth-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.36 12.76c-.02-2.21 1.8-3.28 1.88-3.33-1.03-1.5-2.63-1.71-3.19-1.73-1.35-.14-2.66.8-3.35.8-.7 0-1.76-.78-2.9-.76-1.48.02-2.86.87-3.62 2.2-1.56 2.7-.4 6.68 1.11 8.86.74 1.07 1.61 2.27 2.76 2.23 1.11-.04 1.54-.72 2.88-.72 1.34 0 1.72.72 2.89.69 1.2-.02 1.95-1.08 2.68-2.15.86-1.25 1.2-2.46 1.22-2.53-.03-.01-2.34-.9-2.36-3.56zM14.17 6.3c.61-.75 1.03-1.77.91-2.8-.88.04-1.97.59-2.6 1.33-.56.65-1.06 1.7-.93 2.71.99.08 2.01-.5 2.62-1.24z"/></svg>`,
-};
-
-function showAuthMainView() {
-  els.authMainView.classList.remove('hidden');
-  els.authProviderView.classList.add('hidden');
-  els.authError.classList.add('hidden');
-  els.authProviderError.classList.add('hidden');
-}
-
-function openAuthModal() {
-  els.authEmailInput.value = '';
-  els.authPasswordInput.value = '';
-  els.authUsernameInput.value = '';
-  showAuthMainView();
-  els.authModal.classList.remove('hidden');
-  els.authEmailInput.focus();
-}
-
-function closeAuthModal() {
-  els.authModal.classList.add('hidden');
-}
-
-function openProviderAuthView(provider) {
-  state.authProvider = provider;
-  const isGoogle = provider === 'google';
-  els.authProviderLogo.className = `auth-provider-logo ${provider}`;
-  els.authProviderLogo.innerHTML = PROVIDER_SVGS[provider];
-  els.authProviderTitle.textContent = isGoogle ? 'Continue with Google' : 'Continue with Apple';
-  els.authProviderSub.textContent = isGoogle
-    ? 'Enter your Google account email and choose your player username'
-    : 'Enter your Apple ID email and choose your player username';
-  els.authProviderEmailLabel.textContent = isGoogle ? 'Google Email' : 'Apple ID Email';
-  els.authProviderEmail.placeholder = isGoogle ? 'you@gmail.com' : 'you@icloud.com';
-  els.authProviderSubmitBtn.textContent = isGoogle
-    ? 'Sign In with Google →'
-    : 'Sign In with Apple →';
-
-  els.authProviderEmail.value = '';
-  els.authProviderUsername.value = '';
-  els.authProviderError.classList.add('hidden');
-
-  const savedAccounts = Object.values(loadAccountsMap()).filter(
-    (acct) => acct.provider === provider
-  );
-  els.authSavedList.innerHTML = '';
-  els.authSavedWrap.classList.toggle('hidden', savedAccounts.length === 0);
-  savedAccounts.forEach((acct) => {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'auth-saved-chip';
-    chip.textContent = `${acct.profile?.avatar || '👤'} ${acct.username} • ${acct.email}`;
-    chip.addEventListener('click', () => {
-      completeSignIn(acct.id);
-    });
-    els.authSavedList.appendChild(chip);
-  });
-
-  els.authMainView.classList.add('hidden');
-  els.authProviderView.classList.remove('hidden');
-  els.authProviderEmail.focus();
-}
-
-function completeSignIn(accountId) {
-  saveSession({ currentAccountId: accountId });
-  applyActiveTheme();
-  updateTopbarProfile();
-  syncMultiplayerNameUI();
-
-  if (!els.shopModal.classList.contains('hidden')) {
-    renderShopModal();
-  }
-  if (screens.results.classList.contains('active') && !els.resultsSigninBtn.classList.contains('hidden')) {
-    const acct = getCurrentAccount();
-    els.resultsSigninBtn.classList.add('hidden');
-    if (acct) {
-      els.resultsCoinsTitle.textContent = `✓ Signed in as ${acct.username}`;
-      els.resultsCoinsDesc.textContent = `Your future games will save coins to ${acct.username}’s account!`;
-    }
-  }
-
-  closeAuthModal();
-  playTone('correct');
-}
-
-function signOutAccount() {
-  saveSession({ currentAccountId: null });
-  applyActiveTheme();
-  updateTopbarProfile();
-  syncMultiplayerNameUI();
-  if (!els.shopModal.classList.contains('hidden')) {
-    renderShopModal();
-  }
-  closeProfileModal();
-}
-
-async function handleEmailAuthSubmit(e) {
-  e.preventDefault();
-  els.authError.classList.add('hidden');
-
-  const email = els.authEmailInput.value.trim().toLowerCase();
-  const password = els.authPasswordInput.value;
-  const username = els.authUsernameInput.value.trim().slice(0, 24);
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    els.authError.textContent = 'Please enter a valid email address.';
-    els.authError.classList.remove('hidden');
-    els.authEmailInput.focus();
-    return;
-  }
-  if (!password || password.length < 4) {
-    els.authError.textContent = 'Please enter a password (at least 4 characters).';
-    els.authError.classList.remove('hidden');
-    els.authPasswordInput.focus();
-    return;
-  }
-  if (!username) {
-    els.authError.textContent = 'Please enter a username for your profile & multiplayer games.';
-    els.authError.classList.remove('hidden');
-    els.authUsernameInput.focus();
-    return;
-  }
-
-  const passwordHash = await hashPassword(email, password);
-  const accounts = loadAccountsMap();
-  const accountId = `email:${email}`;
-  const existing = accounts[accountId];
-
-  if (existing) {
-    if (existing.passwordHash !== passwordHash) {
-      els.authError.textContent = 'Incorrect password for this email account.';
-      els.authError.classList.remove('hidden');
-      els.authPasswordInput.focus();
-      return;
-    }
-    existing.username = username;
-    accounts[accountId] = existing;
-  } else {
-    accounts[accountId] = {
-      id: accountId,
-      provider: 'email',
-      email,
-      passwordHash,
-      username,
-      profile: consumeLegacyMigrationProfile() || createEmptyProfile(),
-    };
-  }
-
-  saveAccountsMap(accounts);
-  completeSignIn(accountId);
-}
-
-function handleProviderAuthSubmit(e) {
-  e.preventDefault();
-  els.authProviderError.classList.add('hidden');
-
-  const provider = state.authProvider || 'google';
-  const email = els.authProviderEmail.value.trim().toLowerCase();
-  const username = els.authProviderUsername.value.trim().slice(0, 24);
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    els.authProviderError.textContent = `Please enter a valid ${provider === 'google' ? 'Google' : 'Apple ID'} email.`;
-    els.authProviderError.classList.remove('hidden');
-    els.authProviderEmail.focus();
-    return;
-  }
-  if (!username) {
-    els.authProviderError.textContent = 'Please enter a username for your profile & multiplayer games.';
-    els.authProviderError.classList.remove('hidden');
-    els.authProviderUsername.focus();
-    return;
-  }
-
-  const accounts = loadAccountsMap();
-  const accountId = `${provider}:${email}`;
-  const existing = accounts[accountId];
-
-  if (existing) {
-    existing.username = username;
-    accounts[accountId] = existing;
-  } else {
-    accounts[accountId] = {
-      id: accountId,
-      provider,
-      email,
-      passwordHash: null,
-      username,
-      profile: consumeLegacyMigrationProfile() || createEmptyProfile(),
-    };
-  }
-
-  saveAccountsMap(accounts);
-  completeSignIn(accountId);
 }
 
 function renderProfileIconGrid() {
@@ -836,18 +568,15 @@ function renderProfileIconGrid() {
 
 function renderShopModal() {
   const profile = loadProfile();
-  const savedName = getSavedProfileName();
-  const isSignedIn = Boolean(savedName);
 
   els.shopBalancePill.textContent = `🪙 ${profile.coins.toLocaleString()} Coin${profile.coins === 1 ? '' : 's'}`;
-  els.shopSigninBanner.classList.toggle('hidden', isSignedIn);
 
   // Render Themes
   els.shopThemesGrid.innerHTML = '';
   SHOP_THEMES.forEach((theme) => {
     const owned = profile.ownedThemes.includes(theme.id);
     const active = profile.activeTheme === theme.id;
-    const canAfford = isSignedIn && profile.coins >= theme.price;
+    const canAfford = profile.coins >= theme.price;
 
     const card = document.createElement('div');
     card.className = `shop-item-card${active ? ' is-active' : ''}`;
@@ -886,14 +615,10 @@ function renderShopModal() {
     } else {
       btn.classList.add('buy');
       btn.disabled = !canAfford;
-      btn.textContent = !isSignedIn
-        ? `🔒 ${theme.price} 🪙 (Sign In)`
-        : profile.coins < theme.price
-          ? `Buy • ${theme.price} 🪙`
-          : `Buy • ${theme.price} 🪙`;
+      btn.textContent = `Buy • ${theme.price} 🪙`;
       btn.addEventListener('click', () => {
         const current = loadProfile();
-        if (!getSavedProfileName() || current.coins < theme.price) return;
+        if (current.coins < theme.price) return;
         current.coins -= theme.price;
         if (!current.ownedThemes.includes(theme.id)) {
           current.ownedThemes.push(theme.id);
@@ -915,7 +640,7 @@ function renderShopModal() {
   SHOP_ICONS.forEach((item) => {
     const owned = profile.ownedIcons.includes(item.icon);
     const active = profile.avatar === item.icon;
-    const canAfford = isSignedIn && profile.coins >= item.price;
+    const canAfford = profile.coins >= item.price;
 
     const card = document.createElement('div');
     card.className = `shop-item-card shop-icon-card${active ? ' is-active' : ''}${item.tier ? ` tier-${item.tier}` : ''}`;
@@ -945,10 +670,10 @@ function renderShopModal() {
     } else {
       btn.classList.add('buy');
       btn.disabled = !canAfford;
-      btn.textContent = !isSignedIn ? `🔒 ${item.price} 🪙` : `Buy • ${item.price} 🪙`;
+      btn.textContent = `Buy • ${item.price} 🪙`;
       btn.addEventListener('click', () => {
         const current = loadProfile();
-        if (!getSavedProfileName() || current.coins < item.price) return;
+        if (current.coins < item.price) return;
         current.coins -= item.price;
         if (!current.ownedIcons.includes(item.icon)) {
           current.ownedIcons.push(item.icon);
@@ -981,18 +706,7 @@ function updateTopbarCoins() {
 
 function awardCoinsForScore(score) {
   const potentialCoins = Math.max(0, Math.floor(score / POINTS_PER_COIN));
-  const savedName = getSavedProfileName();
   const profile = loadProfile();
-
-  if (!savedName) {
-    return {
-      awarded: false,
-      coinsEarned: 0,
-      potentialCoins,
-      totalCoins: profile.coins,
-      playerName: '',
-    };
-  }
 
   profile.coins += potentialCoins;
   saveProfile(profile);
@@ -1002,7 +716,6 @@ function awardCoinsForScore(score) {
     coinsEarned: potentialCoins,
     potentialCoins,
     totalCoins: profile.coins,
-    playerName: savedName,
   };
 }
 
@@ -1069,24 +782,11 @@ function recordSprintResult(score, gradeLetter, accuracyCount) {
 }
 
 function renderProfileModal() {
-  const acct = getCurrentAccount();
-  if (!acct) {
-    closeProfileModal();
-    openAuthModal();
-    return;
-  }
-
   const profile = loadProfile();
   const todayKey = getTodayKey();
-  const savedName = getSavedProfileName();
   els.profileModalIcon.textContent = profile.avatar;
-  els.profileProviderBadge.textContent = formatProviderBadge(acct.provider);
-  els.profileAccountEmail.textContent = acct.email;
   renderProfileIconGrid();
-  els.studentNameInput.value = savedName;
   els.profCoins.textContent = `${profile.coins.toLocaleString()} Coin${profile.coins === 1 ? '' : 's'}`;
-  els.profileCoinStatus.className = 'profile-coin-status signed-in';
-  els.profileCoinStatus.textContent = `✓ Signed in as ${savedName} — shown on your profile & in 1 vs 1 / Group matches.`;
 
   const entries = Object.entries(profile.allTimeBests);
   els.profTotalRuns.textContent = String(profile.totalRuns);
@@ -1135,10 +835,6 @@ function renderProfileModal() {
 }
 
 function openProfileModal() {
-  if (!getCurrentAccount()) {
-    openAuthModal();
-    return;
-  }
   state.resetArmed = false;
   els.resetProfileBtn.textContent = 'Reset Stats';
   renderProfileModal();
@@ -1868,26 +1564,14 @@ function finishSprint() {
 }
 
 function renderCoinsResult(coinResult) {
-  if (coinResult.awarded) {
-    els.coinsEarnedBadge.textContent = `🪙 +${coinResult.coinsEarned} Coin${coinResult.coinsEarned === 1 ? '' : 's'}`;
-    els.coinsEarnedBadge.classList.remove('hidden');
-    els.resultsCoinsCard.classList.remove('locked');
-    els.resultsCoinsTitle.textContent =
-      coinResult.coinsEarned > 0
-        ? `+${coinResult.coinsEarned} Coin${coinResult.coinsEarned === 1 ? '' : 's'} Earned!`
-        : '0 Coins Earned (Score 10+ pts for 1 coin)';
-    els.resultsCoinsDesc.textContent = `Saved to ${coinResult.playerName}’s profile • Total Balance: ${coinResult.totalCoins.toLocaleString()} Coin${coinResult.totalCoins === 1 ? '' : 's'} (1 coin per 10 pts)`;
-    els.resultsSigninBtn.classList.add('hidden');
-  } else {
-    els.coinsEarnedBadge.classList.add('hidden');
-    els.resultsCoinsCard.classList.add('locked');
-    els.resultsCoinsTitle.textContent = '🔒 Sign In to Earn Coins';
-    els.resultsCoinsDesc.textContent =
-      coinResult.potentialCoins > 0
-        ? `This ${state.score} pt game is worth +${coinResult.potentialCoins} coin${coinResult.potentialCoins === 1 ? '' : 's'} (1 coin per 10 pts) — sign in to save coins to your account.`
-        : 'Sign in with Email, Google, or Apple to earn 1 coin per 10 points from every game mode.';
-    els.resultsSigninBtn.classList.remove('hidden');
-  }
+  els.coinsEarnedBadge.textContent = `🪙 +${coinResult.coinsEarned} Coin${coinResult.coinsEarned === 1 ? '' : 's'}`;
+  els.coinsEarnedBadge.classList.remove('hidden');
+  els.resultsCoinsCard.classList.remove('locked');
+  els.resultsCoinsTitle.textContent =
+    coinResult.coinsEarned > 0
+      ? `+${coinResult.coinsEarned} Coin${coinResult.coinsEarned === 1 ? '' : 's'} Earned!`
+      : '0 Coins Earned (Score 10+ pts for 1 coin)';
+  els.resultsCoinsDesc.textContent = `Saved on this device • Total Balance: ${coinResult.totalCoins.toLocaleString()} Coin${coinResult.totalCoins === 1 ? '' : 's'} (1 coin per 10 pts)`;
 }
 
 function renderAdvice() {
@@ -2031,11 +1715,9 @@ function copyResultsReport() {
   const grade = computeGrade(state.score);
   const correctCount = state.results.filter((r) => r.isCorrect).length;
   const missedTopics = [...new Set(state.results.filter((r) => !r.isCorrect).map((r) => r.question.subtopic))];
-  const playerLabel = getSavedProfileName() || 'Guest';
-
   const levelLabel = curr.id === 'au' ? yr.label : `${yr.label} (${yr.phase})`;
   const lines = [
-    `Maths Raceway — ${curr.label} (${curr.syllabusName}) Results (${playerLabel})`,
+    `Maths Raceway — ${curr.label} (${curr.syllabusName}) Results`,
     `Level: ${levelLabel} | Topic: ${state.selectedTopic} | Difficulty: ${diffObj.label}`,
     `Score: ${state.score} / 1000 | Grade: ${grade.letter} (${grade.tier})`,
     `Accuracy: ${correctCount}/${TOTAL_QUESTIONS}`,
@@ -2074,33 +1756,11 @@ async function apiJson(url, options = {}) {
   return data;
 }
 
-function getSavedProfileName() {
-  const acct = getCurrentAccount();
-  if (!acct) return '';
-  return String(acct.username || '').trim().slice(0, 24);
-}
-
 function syncMultiplayerNameUI() {
-  const savedName = getSavedProfileName();
-  const hasSavedName = Boolean(savedName);
-
-  // Host setup UI
-  els.hostProfilePill.classList.toggle('hidden', !hasSavedName);
-  els.hostNameInputWrap.classList.toggle('hidden', hasSavedName);
+  els.hostNameInputWrap.classList.remove('hidden');
   els.hostNameError.classList.add('hidden');
-  if (hasSavedName) {
-    els.hostProfileName.textContent = savedName;
-  }
-
-  // Join UI
-  els.joinProfilePill.classList.toggle('hidden', !hasSavedName);
-  els.joinNameField.classList.toggle('hidden', hasSavedName);
-  if (hasSavedName) {
-    els.joinProfileName.textContent = savedName;
-    els.joinSub.textContent = 'Enter the code shared by the host.';
-  } else {
-    els.joinSub.textContent = 'Enter a display name and the code shared by the host.';
-  }
+  els.joinNameField.classList.remove('hidden');
+  els.joinSub.textContent = 'Enter a display name and the code shared by the host.';
 }
 
 function openMpRoleScreen(mode) {
@@ -2148,7 +1808,7 @@ function openJoinScreen() {
   els.joinError.classList.add('hidden');
   els.joinError.textContent = '';
   showScreen('join');
-  if (!getSavedProfileName() && !els.joinNameInput.value.trim()) {
+  if (!els.joinNameInput.value.trim()) {
     els.joinNameInput.focus();
   } else {
     els.joinCodeInput.focus();
@@ -2157,8 +1817,7 @@ function openJoinScreen() {
 
 async function createHostRoom() {
   els.hostNameError.classList.add('hidden');
-  const savedName = getSavedProfileName();
-  const hostName = savedName || els.hostNameInput.value.trim();
+  const hostName = els.hostNameInput.value.trim();
 
   if (!hostName) {
     els.hostNameError.textContent = 'Please enter a display name before creating the room.';
@@ -2227,8 +1886,7 @@ async function createHostRoom() {
 async function handleJoinSubmit(e) {
   e.preventDefault();
   els.joinError.classList.add('hidden');
-  const savedName = getSavedProfileName();
-  const name = savedName || els.joinNameInput.value.trim();
+  const name = els.joinNameInput.value.trim();
   const code = els.joinCodeInput.value.trim().toUpperCase();
 
   if (!name) {
@@ -3039,69 +2697,11 @@ els.closeShopBtn.addEventListener('click', closeShopModal);
 els.shopModal.addEventListener('click', (e) => {
   if (e.target === els.shopModal) closeShopModal();
 });
-els.shopOpenProfileBtn.addEventListener('click', () => {
-  closeShopModal();
-  openAuthModal();
-});
 
-els.resultsSigninBtn.addEventListener('click', () => {
-  openAuthModal();
-});
-els.hostSigninShortcutBtn.addEventListener('click', () => {
-  openAuthModal();
-});
-els.joinSigninShortcutBtn.addEventListener('click', () => {
-  openAuthModal();
-});
-
-els.closeAuthBtn.addEventListener('click', closeAuthModal);
-els.closeAuthProviderBtn.addEventListener('click', closeAuthModal);
-els.authModal.addEventListener('click', (e) => {
-  if (e.target === els.authModal) closeAuthModal();
-});
-els.authForm.addEventListener('submit', handleEmailAuthSubmit);
-els.authGoogleBtn.addEventListener('click', () => openProviderAuthView('google'));
-els.authAppleBtn.addEventListener('click', () => openProviderAuthView('apple'));
-els.authProviderBackBtn.addEventListener('click', () => {
-  showAuthMainView();
-  els.authEmailInput.focus();
-});
-els.authProviderForm.addEventListener('submit', handleProviderAuthSubmit);
-
-els.profileBtn.addEventListener('click', () => {
-  if (getCurrentAccount()) {
-    openProfileModal();
-  } else {
-    openAuthModal();
-  }
-});
-els.signoutBtn.addEventListener('click', signOutAccount);
+els.profileBtn.addEventListener('click', openProfileModal);
 els.closeProfileBtn.addEventListener('click', closeProfileModal);
 els.profileModal.addEventListener('click', (e) => {
   if (e.target === els.profileModal) closeProfileModal();
-});
-
-els.saveNameBtn.addEventListener('click', () => {
-  const acct = getCurrentAccount();
-  if (!acct) return;
-  const nextUsername = els.studentNameInput.value.trim().slice(0, 24);
-  if (!nextUsername) {
-    els.studentNameInput.focus();
-    return;
-  }
-  const accounts = loadAccountsMap();
-  if (accounts[acct.id]) {
-    accounts[acct.id].username = nextUsername;
-    saveAccountsMap(accounts);
-  }
-  renderProfileModal();
-  updateTopbarProfile();
-  updateTopbarCoins();
-  syncMultiplayerNameUI();
-  els.saveNameBtn.textContent = '✓ Saved';
-  setTimeout(() => {
-    els.saveNameBtn.textContent = 'Save';
-  }, 1400);
 });
 
 els.resetProfileBtn.addEventListener('click', () => {
@@ -3150,10 +2750,6 @@ els.copyReportBtn.addEventListener('click', copyResultsReport);
 
 // Keyboard support (1-4 to answer, Enter/Space for next in Solo, Escape closes modal)
 document.addEventListener('keydown', (e) => {
-  if (!els.authModal.classList.contains('hidden')) {
-    if (e.key === 'Escape') closeAuthModal();
-    return;
-  }
   if (!els.shopModal.classList.contains('hidden')) {
     if (e.key === 'Escape') closeShopModal();
     return;
