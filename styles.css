@@ -291,6 +291,20 @@ h1, h2, h3, .brand-name, .final-grade {
   max-width: 1180px;
 }
 
+.app-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.app-footer p {
+  margin: 0;
+}
+
 /* Topbar */
 .topbar {
   display: flex;
