@@ -739,3 +739,417 @@ export function createMotionWorld({ canvas, statusEl, speedEl }) {
     triggerCrash,
   };
 }
+
+/**
+ * Hero Raceway Loop — 3rd-Person Futuristic City Car-Racing Animation
+ * Matches the active website theme and perspective style of the quiz world.
+ */
+export function createHeroRaceway({ canvas }) {
+  if (!canvas) {
+    return { start() {}, stop() {} };
+  }
+
+  const ctx = canvas.getContext('2d');
+  let rafId = null;
+  let lastTs = 0;
+  let width = 760;
+  let height = 165;
+
+  const state = {
+    worldZ: 0,
+    time: 0,
+    particles: [],
+  };
+
+  // Fixed futuristic skyline silhouettes across the horizon
+  const skyline = [
+    { x: 0.03, w: 0.045, h: 0.24, winColor: 'accent2' },
+    { x: 0.08, w: 0.055, h: 0.36, winColor: 'accent', spire: true },
+    { x: 0.145, w: 0.04, h: 0.20, winColor: 'emerald' },
+    { x: 0.195, w: 0.06, h: 0.31, winColor: 'accent2' },
+    { x: 0.27, w: 0.042, h: 0.22, winColor: 'accent' },
+    { x: 0.685, w: 0.045, h: 0.23, winColor: 'accent' },
+    { x: 0.74, w: 0.06, h: 0.33, winColor: 'accent2', spire: true },
+    { x: 0.81, w: 0.042, h: 0.19, winColor: 'emerald' },
+    { x: 0.86, w: 0.055, h: 0.35, winColor: 'accent' },
+    { x: 0.925, w: 0.048, h: 0.25, winColor: 'accent2' },
+  ];
+
+  // Scrolling roadside cyber towers (z in [0..1])
+  const towers = Array.from({ length: 10 }, (_, i) => ({
+    z: i / 10,
+    side: i % 2 === 0 ? -1 : 1,
+    h: 0.55 + ((i * 37) % 5) * 0.12,
+    w: 0.28 + ((i * 19) % 3) * 0.06,
+    alt: i % 3,
+  }));
+
+  function readTheme() {
+    const cs = getComputedStyle(document.documentElement);
+    const val = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+    return {
+      bgSolid: val('--bg-solid', '#05030b'),
+      bgCard: val('--bg-card', '#120c26'),
+      accent: val('--accent', '#ec4899'),
+      accent2: val('--accent-2', '#a855f7'),
+      emerald: val('--emerald', '#a3e635'),
+      amber: val('--amber', '#facc15'),
+      textMain: val('--text-main', '#fdf4ff'),
+      textMuted: val('--text-muted', '#bae6fd'),
+    };
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = rect.width;
+    height = rect.height;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+  } else {
+    window.addEventListener('resize', resize);
+  }
+
+  function projectTrack(laneX, z) {
+    const horizonY = height * 0.36;
+    const groundBottomY = height + 4;
+    const p = Math.pow(Math.max(0, 1 - z), 1.65);
+    const sy = horizonY + (groundBottomY - horizonY) * p;
+    const halfTrackW = 18 + (width * 0.32 - 18) * p;
+    const sx = width * 0.5 + laneX * halfTrackW;
+    const scale = 0.14 + 0.86 * p;
+    return { x: sx, y: sy, scale, p };
+  }
+
+  function update(dt) {
+    state.time += dt;
+    state.worldZ += dt * 1.95;
+
+    for (const t of towers) {
+      t.z -= dt * 0.52;
+      if (t.z < 0) t.z += 1;
+    }
+
+    const carSway = Math.sin(state.time * 1.7) * 0.08;
+    const carX = width * 0.5 + carSway * width * 0.28;
+    const carY = height - 22;
+    if (Math.random() < dt * 42) {
+      const theme = readTheme();
+      const side = Math.random() < 0.5 ? -18 : 18;
+      state.particles.push({
+        x: carX + side + (Math.random() - 0.5) * 4,
+        y: carY + 3,
+        vx: side * 0.6 + (Math.random() - 0.5) * 18,
+        vy: 18 + Math.random() * 24,
+        life: 0,
+        maxLife: 0.28 + Math.random() * 0.18,
+        color: Math.random() < 0.5 ? theme.accent : theme.textMuted,
+        size: 1.8 + Math.random() * 2.2,
+      });
+    }
+
+    state.particles.forEach((p) => {
+      p.life += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    });
+    state.particles = state.particles.filter((p) => p.life < p.maxLife);
+  }
+
+  function draw() {
+    const theme = readTheme();
+    const horizonY = height * 0.36;
+    const cx = width * 0.5;
+
+    // 1. Sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+    skyGrad.addColorStop(0, theme.bgSolid);
+    skyGrad.addColorStop(0.36, theme.bgCard);
+    skyGrad.addColorStop(1, theme.bgSolid);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // 2. Glowing Horizon Sun with scanlines
+    ctx.save();
+    const sunR = Math.min(36, height * 0.24);
+    const sunGrad = ctx.createRadialGradient(cx, horizonY - 2, 2, cx, horizonY - 2, sunR * 1.45);
+    sunGrad.addColorStop(0, theme.accent);
+    sunGrad.addColorStop(0.55, theme.accent2);
+    sunGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = sunGrad;
+    ctx.globalAlpha = 0.58;
+    ctx.beginPath();
+    ctx.arc(cx, horizonY - 2, sunR * 1.45, Math.PI, 0);
+    ctx.fill();
+
+    ctx.globalAlpha = 0.78;
+    ctx.fillStyle = theme.accent;
+    ctx.beginPath();
+    ctx.arc(cx, horizonY, sunR * 0.72, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = theme.bgSolid;
+    for (let i = 1; i <= 3; i++) {
+      ctx.fillRect(cx - sunR, horizonY - i * 6, sunR * 2, 1.5);
+    }
+    ctx.restore();
+
+    // 3. Distant Futuristic City Skyline
+    ctx.save();
+    for (const b of skyline) {
+      const bx = b.x * width;
+      const bw = b.w * width;
+      const bh = b.h * height;
+      const by = horizonY - bh;
+      ctx.fillStyle = theme.bgSolid;
+      ctx.strokeStyle = theme.accent2;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.globalAlpha = 0.45;
+      ctx.strokeRect(bx, by, bw, bh);
+
+      if (b.spire) {
+        ctx.beginPath();
+        ctx.moveTo(bx + bw * 0.5, by);
+        ctx.lineTo(bx + bw * 0.5, by - 12);
+        ctx.stroke();
+      }
+
+      // Lit neon windows
+      ctx.fillStyle = theme[b.winColor] || theme.accent;
+      ctx.globalAlpha = 0.55;
+      const cols = 3;
+      const rows = Math.max(2, Math.floor(bh / 10));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if ((r + c) % 2 === 0) {
+            ctx.fillRect(bx + 4 + c * ((bw - 8) / cols), by + 4 + r * 8, 3, 4);
+          }
+        }
+      }
+    }
+    ctx.restore();
+
+    // 4. Horizon Glow Line
+    ctx.save();
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 1.6;
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    ctx.lineTo(width, horizonY);
+    ctx.stroke();
+    ctx.restore();
+
+    // 5. Perspective Neon Raceway Surface
+    const tl = projectTrack(-1, 1);
+    const tr = projectTrack(1, 1);
+    const bl = projectTrack(-1, 0);
+    const br = projectTrack(1, 0);
+
+    ctx.save();
+    const roadGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+    roadGrad.addColorStop(0, 'rgba(15, 23, 42, 0.25)');
+    roadGrad.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
+    ctx.fillStyle = roadGrad;
+    ctx.beginPath();
+    ctx.moveTo(tl.x, tl.y);
+    ctx.lineTo(tr.x, tr.y);
+    ctx.lineTo(br.x, br.y);
+    ctx.lineTo(bl.x, bl.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Scrolling cross-grid lines
+    ctx.strokeStyle = theme.accent2;
+    ctx.lineWidth = 1;
+    const gridCount = 8;
+    for (let i = 0; i < gridCount; i++) {
+      const z = ((i / gridCount) - (state.worldZ % 1) + 1) % 1;
+      const pL = projectTrack(-1, z);
+      const pR = projectTrack(1, z);
+      ctx.globalAlpha = 0.12 + 0.26 * (1 - z);
+      ctx.beginPath();
+      ctx.moveTo(pL.x, pL.y);
+      ctx.lineTo(pR.x, pR.y);
+      ctx.stroke();
+    }
+
+    // Glowing centre dashed lane markers
+    const dashCount = 7;
+    for (let i = 0; i < dashCount; i++) {
+      const z0 = ((i / dashCount) - (state.worldZ % 1) + 1) % 1;
+      const z1 = Math.min(1, z0 + 0.065);
+      if (z1 <= z0) continue;
+      const a = projectTrack(0, z0);
+      const b = projectTrack(0, z1);
+      ctx.strokeStyle = theme.textMuted;
+      ctx.lineWidth = 1.6 + 2.4 * (1 - z0);
+      ctx.globalAlpha = 0.35 + 0.5 * (1 - z0);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    // Neon side rails
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 2.4;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(tl.x, tl.y);
+    ctx.lineTo(bl.x, bl.y);
+    ctx.moveTo(tr.x, tr.y);
+    ctx.lineTo(br.x, br.y);
+    ctx.stroke();
+    ctx.restore();
+
+    // 6. Rushing 3D Cyber City Towers along both sides of the raceway
+    const sortedTowers = [...towers].sort((a, b) => b.z - a.z);
+    ctx.save();
+    for (const t of sortedTowers) {
+      const laneEdge = t.side * (1.28 + t.w * 0.5);
+      const base = projectTrack(laneEdge, t.z);
+      const bw = 38 * base.scale * (0.8 + t.w);
+      const bh = 86 * base.scale * t.h;
+      const bx = base.x - bw * 0.5;
+      const by = base.y - bh;
+
+      ctx.globalAlpha = Math.min(0.95, 0.25 + (1 - t.z) * 0.85);
+      ctx.fillStyle = theme.bgCard;
+      ctx.strokeStyle = t.alt === 0 ? theme.accent : t.alt === 1 ? theme.accent2 : theme.textMuted;
+      ctx.lineWidth = Math.max(1, 1.8 * base.scale);
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeRect(bx, by, bw, bh);
+
+      // Neon window strips
+      ctx.fillStyle = t.alt === 2 ? theme.emerald : theme.textMuted;
+      ctx.globalAlpha *= 0.65;
+      const rows = Math.max(2, Math.floor(bh / (11 * base.scale + 2)));
+      for (let r = 0; r < rows; r++) {
+        const wy = by + 5 * base.scale + r * (10 * base.scale + 2);
+        if (wy + 3 < base.y) {
+          ctx.fillRect(bx + bw * 0.18, wy, bw * 0.64, Math.max(1.5, 3 * base.scale));
+        }
+      }
+    }
+    ctx.restore();
+
+    // 7. Nitro exhaust particles
+    ctx.save();
+    for (const p of state.particles) {
+      const alpha = Math.max(0, 1 - p.life / p.maxLife);
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 8. Futuristic Neon Race Car (3rd-person rear chase view)
+    const sway = Math.sin(state.time * 1.7) * 0.08;
+    const bob = Math.sin(state.time * 14) * 1.1;
+    const carX = cx + sway * width * 0.28;
+    const carY = height - 22 + bob;
+
+    ctx.save();
+    ctx.translate(carX, carY);
+    ctx.rotate(sway * 0.35);
+
+    // Neon underglow
+    const glow = ctx.createRadialGradient(0, 6, 4, 0, 6, 44);
+    glow.addColorStop(0, theme.accent);
+    glow.addColorStop(0.55, theme.accent2);
+    glow.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow;
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.ellipse(0, 7, 42, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Rear wheels
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(-35, -3, 10, 13);
+    ctx.fillRect(25, -3, 10, 13);
+
+    // Main low-slung chassis
+    ctx.fillStyle = theme.bgCard;
+    ctx.strokeStyle = theme.textMuted;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-32, 6);
+    ctx.lineTo(-28, -11);
+    ctx.lineTo(-16, -15);
+    ctx.lineTo(16, -15);
+    ctx.lineTo(28, -11);
+    ctx.lineTo(32, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Aerodynamic cockpit canopy
+    ctx.fillStyle = theme.bgSolid;
+    ctx.strokeStyle = theme.accent2;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-17, -14);
+    ctx.lineTo(-11, -24);
+    ctx.lineTo(11, -24);
+    ctx.lineTo(17, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Rear wing / spoiler
+    ctx.fillStyle = theme.accent;
+    ctx.fillRect(-29, -20, 58, 3.5);
+    ctx.fillRect(-22, -17, 3, 5);
+    ctx.fillRect(19, -17, 3, 5);
+
+    // Twin glowing tail-light bars + centre diffuser
+    ctx.shadowColor = theme.accent;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = theme.accent;
+    ctx.fillRect(-27, -6, 15, 4);
+    ctx.fillRect(12, -6, 15, 4);
+
+    ctx.shadowColor = theme.emerald;
+    ctx.fillStyle = theme.emerald;
+    ctx.fillRect(-7, -3, 14, 4);
+    ctx.restore();
+  }
+
+  function tick(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    update(dt);
+    draw();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    resize();
+    if (rafId !== null) return;
+    lastTs = 0;
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  return { start, stop };
+}

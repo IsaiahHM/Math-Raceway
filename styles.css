@@ -1050,6 +1050,21 @@ h1, h2, h3, .brand-name, .final-grade {
   height: 140px;
 }
 
+.hero-raceway-card {
+  background: var(--bg-card);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin: 18px auto 22px;
+  box-shadow: var(--shadow-card);
+}
+
+.hero-raceway-canvas {
+  display: block;
+  width: 100%;
+  height: 165px;
+}
+
 /* Timer Card (Compact Progress Bar, No Countdown) */
 .timer-card {
   background: var(--bg-card);

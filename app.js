@@ -7,7 +7,7 @@ import {
   generateTargetedPracticeQuiz,
   computeGrade,
 } from './data/curriculum.js';
-import { createMotionWorld } from './motion_world.js';
+import { createMotionWorld, createHeroRaceway } from './motion_world.js';
 
 const TOTAL_QUESTIONS = 10;
 const DEFAULT_READING_SECONDS = 3;
@@ -267,6 +267,7 @@ const els = {
   startBtn: document.getElementById('start-btn'),
 
   quitBtn: document.getElementById('quit-btn'),
+  heroRacewayCanvas: document.getElementById('hero-raceway-canvas'),
   motionWorldCanvas: document.getElementById('sprint-motion-canvas'),
   motionWorldStatus: document.getElementById('motion-world-status'),
   motionWorldSpeed: document.getElementById('motion-world-speed'),
@@ -854,9 +855,18 @@ const motionWorld = createMotionWorld({
   speedEl: els.motionWorldSpeed,
 });
 
+const heroRaceway = createHeroRaceway({
+  canvas: els.heroRacewayCanvas,
+});
+
 function showScreen(name) {
   Object.values(screens).forEach((s) => s.classList.remove('active'));
   screens[name].classList.add('active');
+  if (name === 'mode') {
+    heroRaceway.start();
+  } else {
+    heroRaceway.stop();
+  }
   if (name === 'game') {
     motionWorld.start();
   } else {
@@ -2779,5 +2789,6 @@ renderDifficultySelector();
 renderGroupDifficultyModeSelector();
 renderGroupQuestionModeSelector();
 updateSelectionSummary();
+heroRaceway.start();
 updateTopbarProfile();
 updateTopbarCoins();
