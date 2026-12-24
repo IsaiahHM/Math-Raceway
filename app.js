@@ -524,13 +524,13 @@ function applyActiveTheme() {
 
 function updateTopbarProfile() {
   const profile = loadProfile();
-  const coinStr = `${profile.coins.toLocaleString()} Coin${profile.coins === 1 ? '' : 's'}`;
+  const medalStr = `${profile.coins.toLocaleString()} Medal${profile.coins === 1 ? '' : 's'}`;
 
   els.topbarProfileIcon.textContent = profile.avatar;
   els.topbarProfileLabel.textContent = 'Profile';
   els.topbarCoinsChip.classList.remove('hidden');
   els.topbarCoinsText.textContent = profile.coins.toLocaleString();
-  els.profileBtn.title = `Player Profile • ${coinStr} (Saved on this device)`;
+  els.profileBtn.title = `Player Profile • ${medalStr} (Saved on this device)`;
   els.profileModalIcon.textContent = profile.avatar;
 }
 
@@ -570,7 +570,7 @@ function renderProfileIconGrid() {
 function renderShopModal() {
   const profile = loadProfile();
 
-  els.shopBalancePill.textContent = `🪙 ${profile.coins.toLocaleString()} Coin${profile.coins === 1 ? '' : 's'}`;
+  els.shopBalancePill.textContent = `🥇 ${profile.coins.toLocaleString()} Medal${profile.coins === 1 ? '' : 's'}`;
 
   // Render Themes
   els.shopThemesGrid.innerHTML = '';
@@ -616,7 +616,7 @@ function renderShopModal() {
     } else {
       btn.classList.add('buy');
       btn.disabled = !canAfford;
-      btn.textContent = `Buy • ${theme.price} 🪙`;
+      btn.textContent = `Buy • ${theme.price} 🥇`;
       btn.addEventListener('click', () => {
         const current = loadProfile();
         if (current.coins < theme.price) return;
@@ -671,7 +671,7 @@ function renderShopModal() {
     } else {
       btn.classList.add('buy');
       btn.disabled = !canAfford;
-      btn.textContent = `Buy • ${item.price} 🪙`;
+      btn.textContent = `Buy • ${item.price} 🥇`;
       btn.addEventListener('click', () => {
         const current = loadProfile();
         if (current.coins < item.price) return;
@@ -787,7 +787,7 @@ function renderProfileModal() {
   const todayKey = getTodayKey();
   els.profileModalIcon.textContent = profile.avatar;
   renderProfileIconGrid();
-  els.profCoins.textContent = `${profile.coins.toLocaleString()} Coin${profile.coins === 1 ? '' : 's'}`;
+  els.profCoins.textContent = `${profile.coins.toLocaleString()} Medal${profile.coins === 1 ? '' : 's'}`;
 
   const entries = Object.entries(profile.allTimeBests);
   els.profTotalRuns.textContent = String(profile.totalRuns);
@@ -1574,14 +1574,14 @@ function finishSprint() {
 }
 
 function renderCoinsResult(coinResult) {
-  els.coinsEarnedBadge.textContent = `🪙 +${coinResult.coinsEarned} Coin${coinResult.coinsEarned === 1 ? '' : 's'}`;
+  els.coinsEarnedBadge.textContent = `🥇 +${coinResult.coinsEarned} Medal${coinResult.coinsEarned === 1 ? '' : 's'}`;
   els.coinsEarnedBadge.classList.remove('hidden');
   els.resultsCoinsCard.classList.remove('locked');
   els.resultsCoinsTitle.textContent =
     coinResult.coinsEarned > 0
-      ? `+${coinResult.coinsEarned} Coin${coinResult.coinsEarned === 1 ? '' : 's'} Earned!`
-      : '0 Coins Earned (Score 10+ pts for 1 coin)';
-  els.resultsCoinsDesc.textContent = `Saved on this device • Total Balance: ${coinResult.totalCoins.toLocaleString()} Coin${coinResult.totalCoins === 1 ? '' : 's'} (1 coin per 10 pts)`;
+      ? `+${coinResult.coinsEarned} Medal${coinResult.coinsEarned === 1 ? '' : 's'} Earned!`
+      : '0 Medals Earned (Score 10+ pts for 1 medal)';
+  els.resultsCoinsDesc.textContent = `Saved on this device • Total Balance: ${coinResult.totalCoins.toLocaleString()} Medal${coinResult.totalCoins === 1 ? '' : 's'} (1 medal per 10 pts)`;
 }
 
 function renderAdvice() {

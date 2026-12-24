@@ -2508,8 +2508,26 @@ h1, h2, h3, .brand-name, .final-grade {
 }
 
 .coins-big-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 2rem;
   line-height: 1;
+}
+
+.medal-big-svg {
+  width: 38px;
+  height: 38px;
+  display: block;
+  filter: drop-shadow(0 2px 8px rgba(250, 204, 21, 0.45));
+}
+
+.medal-inline-svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 3px rgba(250, 204, 21, 0.4));
 }
 
 .coins-results-title {

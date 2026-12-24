@@ -40,13 +40,13 @@
         <span class="brand-name">MATHS <span class="accent">RACEWAY</span></span>
       </div>
       <div class="topbar-actions">
-        <button id="shop-btn" class="icon-btn shop-nav-btn" type="button" title="Spend coins on extra icons & app themes">
+        <button id="shop-btn" class="icon-btn shop-nav-btn" type="button" title="Spend medals on extra icons &amp; app themes">
           🛒 Shop
         </button>
         <button id="profile-btn" class="icon-btn profile-btn" type="button">
           <span id="topbar-profile-icon" class="profile-avatar-badge" aria-hidden="true">🚀</span>
           <span id="topbar-profile-label">Profile</span>
-          <span id="topbar-coins-chip" class="topbar-coins-chip">🪙 <span id="topbar-coins-text">0</span></span>
+          <span id="topbar-coins-chip" class="topbar-coins-chip"><svg class="medal-inline-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ec4899" d="M6 2h4.5l2.5 5.5H8.5L6 2z"/><path fill="#38bdf8" d="M18 2h-4.5L11 7.5h4.5L18 2z"/><circle cx="12" cy="14.5" r="7.5" fill="url(#goldMedalGrad)" stroke="#b45309" stroke-width="1.2"/><circle cx="12" cy="14.5" r="5.3" fill="none" stroke="#fef08a" stroke-width="0.9"/><path fill="#fffbeb" d="M12 10.6l1.15 2.33 2.57.37-1.86 1.81.44 2.56L12 16.46l-2.3 1.21.44-2.56-1.86-1.81 2.57-.37z"/><defs><linearGradient id="goldMedalGrad" x1="6" y1="8" x2="18" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#fef08a"/><stop offset="0.5" stop-color="#facc15"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs></svg> <span id="topbar-coins-text">0</span></span>
         </button>
         <button id="sound-toggle" class="icon-btn" type="button" title="Toggle sound effects" aria-pressed="true">
           🔊 Sound On
@@ -424,7 +424,7 @@
           <div class="results-badges-row">
             <span id="final-tier" class="tier-badge">Maths Raceway Legend</span>
             <span id="practice-mode-badge" class="pb-badge pb-practice hidden">🎯 Targeted Practice</span>
-            <span id="coins-earned-badge" class="pb-badge pb-gold hidden">🪙 +0 Coins</span>
+            <span id="coins-earned-badge" class="pb-badge pb-gold hidden">🥇 +0 Medals</span>
             <span id="pb-daily-badge" class="pb-badge hidden">🔥 New Daily Best!</span>
             <span id="pb-alltime-badge" class="pb-badge pb-gold hidden">👑 New All-Time PB!</span>
           </div>
@@ -444,10 +444,10 @@
 
       <section id="results-coins-card" class="coins-results-card hidden" aria-live="polite">
         <div class="coins-results-left">
-          <span class="coins-big-icon" aria-hidden="true">🪙</span>
+          <span class="coins-big-icon" aria-hidden="true"><svg class="medal-big-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ec4899" d="M6 2h4.5l2.5 5.5H8.5L6 2z"/><path fill="#38bdf8" d="M18 2h-4.5L11 7.5h4.5L18 2z"/><circle cx="12" cy="14.5" r="7.5" fill="url(#goldMedalGradRes)" stroke="#b45309" stroke-width="1.2"/><circle cx="12" cy="14.5" r="5.3" fill="none" stroke="#fef08a" stroke-width="0.9"/><path fill="#fffbeb" d="M12 10.6l1.15 2.33 2.57.37-1.86 1.81.44 2.56L12 16.46l-2.3 1.21.44-2.56-1.86-1.81 2.57-.37z"/><defs><linearGradient id="goldMedalGradRes" x1="6" y1="8" x2="18" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#fef08a"/><stop offset="0.5" stop-color="#facc15"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs></svg></span>
           <div>
-            <strong id="results-coins-title" class="coins-results-title">+0 Coins Earned</strong>
-            <p id="results-coins-desc" class="coins-results-desc">Saved on this device (1 coin per 10 pts)</p>
+            <strong id="results-coins-title" class="coins-results-title">+0 Medals Earned</strong>
+            <p id="results-coins-desc" class="coins-results-desc">Saved on this device (1 medal per 10 pts)</p>
           </div>
         </div>
       </section>
@@ -520,7 +520,7 @@
       <div class="modal-header">
         <div>
           <h2 id="profile-modal-title"><span id="profile-modal-icon" aria-hidden="true">🚀</span> Player Profile &amp; All-Time Bests</h2>
-          <p class="modal-sub">Saved on this device — track your all-time scores, daily bests, icons &amp; coins</p>
+          <p class="modal-sub">Saved on this device — track your all-time scores, daily bests, icons &amp; medals</p>
         </div>
         <button id="close-profile-btn" class="icon-btn" type="button" aria-label="Close profile">✕ Close</button>
       </div>
@@ -532,13 +532,13 @@
 
       <div class="profile-coins-banner">
         <div class="coins-results-left">
-          <span class="coins-big-icon" aria-hidden="true">🪙</span>
+          <span class="coins-big-icon" aria-hidden="true"><svg class="medal-big-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ec4899" d="M6 2h4.5l2.5 5.5H8.5L6 2z"/><path fill="#38bdf8" d="M18 2h-4.5L11 7.5h4.5L18 2z"/><circle cx="12" cy="14.5" r="7.5" fill="url(#goldMedalGradProf)" stroke="#b45309" stroke-width="1.2"/><circle cx="12" cy="14.5" r="5.3" fill="none" stroke="#fef08a" stroke-width="0.9"/><path fill="#fffbeb" d="M12 10.6l1.15 2.33 2.57.37-1.86 1.81.44 2.56L12 16.46l-2.3 1.21.44-2.56-1.86-1.81 2.57-.37z"/><defs><linearGradient id="goldMedalGradProf" x1="6" y1="8" x2="18" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#fef08a"/><stop offset="0.5" stop-color="#facc15"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs></svg></span>
           <div>
-            <span class="stat-label">Saved Coin Balance</span>
-            <strong id="prof-coins" class="profile-coins-val">0 Coins</strong>
+            <span class="stat-label">Saved Medal Balance</span>
+            <strong id="prof-coins" class="profile-coins-val">0 Medals</strong>
           </div>
         </div>
-        <span class="coins-rate-pill">Earn 1 Coin per 10 Points</span>
+        <span class="coins-rate-pill">Earn 1 Medal per 10 Points</span>
       </div>
 
       <div class="profile-stats-grid">
@@ -576,10 +576,10 @@
       <div class="modal-header">
         <div>
           <h2 id="shop-modal-title">🛒 Maths Raceway Shop</h2>
-          <p class="modal-sub">Spend your earned coins on extra profile icons and custom app themes</p>
+          <p class="modal-sub">Spend your earned medals on extra profile icons and custom app themes</p>
         </div>
         <div class="shop-header-actions">
-          <span id="shop-balance-pill" class="coins-pill shop-balance-badge">🪙 0 Coins</span>
+          <span id="shop-balance-pill" class="coins-pill shop-balance-badge">🥇 0 Medals</span>
           <button id="close-shop-btn" class="icon-btn" type="button" aria-label="Close shop">✕ Close</button>
         </div>
       </div>
@@ -595,7 +595,7 @@
       <div class="shop-section">
         <div class="section-head">
           <h3>✨ Extra Profile Icons</h3>
-          <span class="section-sub">Unlock 48 unique icons (20 to 1,000 Coins) to equip on your Profile button</span>
+          <span class="section-sub">Unlock 48 unique icons (20 to 1,000 Medals) to equip on your Profile button</span>
         </div>
         <div id="shop-icons-grid" class="shop-icons-grid"></div>
       </div>
