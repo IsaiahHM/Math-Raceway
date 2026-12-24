@@ -801,12 +801,6 @@ export function createHeroRaceway({ canvas }) {
     alt: i % 3,
   }));
 
-  // Overhead neon highway gantries
-  const gantries = [
-    { z: 0.25 },
-    { z: 0.75 },
-  ];
-
   function readTheme() {
     const cs = getComputedStyle(document.documentElement);
     const val = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
@@ -946,11 +940,6 @@ export function createHeroRaceway({ canvas }) {
     for (const t of towers) {
       t.z -= dt * 0.56;
       if (t.z < 0) t.z += 1;
-    }
-
-    for (const g of gantries) {
-      g.z -= dt * 0.56;
-      if (g.z < 0) g.z += 1;
     }
 
     // Spawn & advance traffic
@@ -1330,29 +1319,6 @@ export function createHeroRaceway({ canvas }) {
           ctx.fillRect(bx + bw * 0.18, wy, bw * 0.64, Math.max(1.5, 3 * base.scale));
         }
       }
-    }
-
-    for (const g of gantries) {
-      const gL = projectTrack(-1.05, g.z);
-      const gR = projectTrack(1.05, g.z);
-      const archH = 54 * gL.scale;
-      ctx.globalAlpha = Math.min(0.85, 0.2 + (1 - g.z) * 0.75);
-      ctx.strokeStyle = theme.accent2;
-      ctx.lineWidth = Math.max(1.2, 2.6 * gL.scale);
-      ctx.beginPath();
-      ctx.moveTo(gL.x, gL.y);
-      ctx.lineTo(gL.x, gL.y - archH);
-      ctx.lineTo(gR.x, gR.y - archH);
-      ctx.lineTo(gR.x, gR.y);
-      ctx.stroke();
-
-      // Overhead gantry light bar
-      ctx.strokeStyle = theme.textMuted;
-      ctx.lineWidth = Math.max(1, 1.6 * gL.scale);
-      ctx.beginPath();
-      ctx.moveTo(gL.x + (gR.x - gL.x) * 0.25, gL.y - archH);
-      ctx.lineTo(gL.x + (gR.x - gL.x) * 0.75, gR.y - archH);
-      ctx.stroke();
     }
     ctx.restore();
 
