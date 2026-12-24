@@ -65,12 +65,12 @@ function createRacewayEngine({ canvas, statusEl }) {
   const skyline = [
     { x: 0.02, w: 0.045, h: 0.24, winColor: 'accent2' },
     { x: 0.075, w: 0.055, h: 0.36, winColor: 'accent', spire: true },
-    { x: 0.14, w: 0.04, h: 0.20, winColor: 'emerald' },
+    { x: 0.14, w: 0.04, h: 0.20, winColor: 'borderBright' },
     { x: 0.19, w: 0.06, h: 0.31, winColor: 'accent2' },
     { x: 0.265, w: 0.042, h: 0.22, winColor: 'accent' },
     { x: 0.685, w: 0.045, h: 0.23, winColor: 'accent' },
     { x: 0.74, w: 0.06, h: 0.33, winColor: 'accent2', spire: true },
-    { x: 0.81, w: 0.042, h: 0.19, winColor: 'emerald' },
+    { x: 0.81, w: 0.042, h: 0.19, winColor: 'borderBright' },
     { x: 0.86, w: 0.055, h: 0.35, winColor: 'accent' },
     { x: 0.925, w: 0.048, h: 0.25, winColor: 'accent2' },
   ];
@@ -90,12 +90,15 @@ function createRacewayEngine({ canvas, statusEl }) {
     return {
       bgSolid: val('--bg-solid', '#05030b'),
       bgCard: val('--bg-card', '#120c26'),
+      bgInset: val('--bg-inset', '#0c081a'),
+      borderBright: val('--border-bright', '#f472b6'),
       accent: val('--accent', '#ec4899'),
       accent2: val('--accent-2', '#a855f7'),
       emerald: val('--emerald', '#a3e635'),
       amber: val('--amber', '#facc15'),
       coral: val('--coral', '#fb7185'),
       textMain: val('--text-main', '#fdf4ff'),
+      textBody: val('--text-body', '#e0f2fe'),
       textMuted: val('--text-muted', '#bae6fd'),
     };
   }
@@ -475,9 +478,9 @@ function createRacewayEngine({ canvas, statusEl }) {
       v.isCrashTarget
         ? theme.coral
         : v.palette === 'amber'
-          ? theme.amber
+          ? theme.borderBright
           : v.palette === 'emerald'
-            ? theme.emerald
+            ? theme.textBody
             : v.palette === 'purple'
               ? theme.accent2
               : theme.textMuted;
@@ -486,7 +489,7 @@ function createRacewayEngine({ canvas, statusEl }) {
     ctx.globalAlpha = alpha;
     ctx.translate(vx, vy);
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillStyle = theme.bgSolid;
     ctx.beginPath();
     ctx.ellipse(0, 2 * s, 26 * s, 5 * s, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -494,11 +497,11 @@ function createRacewayEngine({ canvas, statusEl }) {
     if (v.type === 'truck') {
       const w = 48 * s;
       const h = 44 * s;
-      ctx.fillStyle = '#09090b';
+      ctx.fillStyle = theme.bgSolid;
       ctx.fillRect(-w * 0.52, -9 * s, 8 * s, 11 * s);
       ctx.fillRect(w * 0.52 - 8 * s, -9 * s, 8 * s, 11 * s);
 
-      ctx.fillStyle = '#18102e';
+      ctx.fillStyle = theme.bgInset;
       ctx.strokeStyle = accentColor;
       ctx.lineWidth = Math.max(1, 1.8 * s);
       ctx.fillRect(-w * 0.46, -h, w * 0.92, h - 5 * s);
@@ -510,15 +513,15 @@ function createRacewayEngine({ canvas, statusEl }) {
       ctx.fillRect(w * 0.25, -h + 4 * s, 2 * s, h - 14 * s);
       ctx.globalAlpha = alpha;
 
-      ctx.fillStyle = theme.amber;
+      ctx.fillStyle = theme.borderBright;
       ctx.fillRect(-w * 0.36, -h - 2.5 * s, 6 * s, 2.5 * s);
       ctx.fillRect(w * 0.36 - 6 * s, -h - 2.5 * s, 6 * s, 2.5 * s);
 
-      ctx.fillStyle = theme.coral;
+      ctx.fillStyle = theme.accent;
       ctx.fillRect(-w * 0.42, -11 * s, 11 * s, 4 * s);
       ctx.fillRect(w * 0.42 - 11 * s, -11 * s, 11 * s, 4 * s);
     } else if (v.type === 'bike') {
-      ctx.fillStyle = '#09090b';
+      ctx.fillStyle = theme.bgSolid;
       ctx.fillRect(-3.5 * s, -10 * s, 7 * s, 12 * s);
 
       ctx.fillStyle = theme.bgCard;
@@ -543,7 +546,7 @@ function createRacewayEngine({ canvas, statusEl }) {
       ctx.fillRect(-4 * s, -12 * s, 8 * s, 3 * s);
     } else {
       const w = 42 * s;
-      ctx.fillStyle = '#09090b';
+      ctx.fillStyle = theme.bgSolid;
       ctx.fillRect(-w * 0.52, -7 * s, 7 * s, 9 * s);
       ctx.fillRect(w * 0.52 - 7 * s, -7 * s, 7 * s, 9 * s);
 
@@ -570,7 +573,7 @@ function createRacewayEngine({ canvas, statusEl }) {
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = theme.coral;
+      ctx.fillStyle = theme.accent;
       ctx.fillRect(-w * 0.4, -9.5 * s, 9 * s, 3.2 * s);
       ctx.fillRect(w * 0.4 - 9 * s, -9.5 * s, 9 * s, 3.2 * s);
     }
@@ -685,8 +688,9 @@ function createRacewayEngine({ canvas, statusEl }) {
 
     ctx.save();
     const roadGrad = ctx.createLinearGradient(0, horizonY, 0, height);
-    roadGrad.addColorStop(0, 'rgba(10, 14, 30, 0.35)');
-    roadGrad.addColorStop(1, 'rgba(10, 14, 30, 0.92)');
+    roadGrad.addColorStop(0, theme.bgInset);
+    roadGrad.addColorStop(1, theme.bgSolid);
+    ctx.globalAlpha = 0.88;
     ctx.fillStyle = roadGrad;
     ctx.beginPath();
     ctx.moveTo(tl.x, tl.y);
@@ -695,6 +699,7 @@ function createRacewayEngine({ canvas, statusEl }) {
     ctx.lineTo(bl.x, bl.y);
     ctx.closePath();
     ctx.fill();
+    ctx.globalAlpha = 1;
 
     // Scrolling cross-grid lines
     ctx.strokeStyle = theme.accent2;
@@ -760,7 +765,7 @@ function createRacewayEngine({ canvas, statusEl }) {
       ctx.fillRect(bx, by, bw, bh);
       ctx.strokeRect(bx, by, bw, bh);
 
-      ctx.fillStyle = t.alt === 2 ? theme.emerald : theme.textMuted;
+      ctx.fillStyle = t.alt === 2 ? theme.borderBright : theme.textMuted;
       ctx.globalAlpha *= 0.65;
       const rows = Math.max(2, Math.floor(bh / (11 * base.scale + 2)));
       for (let r = 0; r < rows; r++) {
@@ -821,8 +826,9 @@ function createRacewayEngine({ canvas, statusEl }) {
     // Headlight beam cones
     ctx.save();
     const beamGrad = ctx.createLinearGradient(0, -14, 0, -56);
-    beamGrad.addColorStop(0, 'rgba(186, 230, 253, 0.22)');
+    beamGrad.addColorStop(0, theme.textBody);
     beamGrad.addColorStop(1, 'transparent');
+    ctx.globalAlpha = 0.22;
     ctx.fillStyle = beamGrad;
     ctx.beginPath();
     ctx.moveTo(-24, -14);
@@ -849,7 +855,7 @@ function createRacewayEngine({ canvas, statusEl }) {
     ctx.globalAlpha = 1;
 
     // Rear wheels
-    ctx.fillStyle = '#09090b';
+    ctx.fillStyle = theme.bgSolid;
     ctx.fillRect(-35, -3, 10, 13);
     ctx.fillRect(25, -3, 10, 13);
 
@@ -895,8 +901,8 @@ function createRacewayEngine({ canvas, statusEl }) {
     ctx.fillRect(-27, -6, 15, 4);
     ctx.fillRect(12, -6, 15, 4);
 
-    ctx.shadowColor = theme.emerald;
-    ctx.fillStyle = state.mode === 'crash' ? theme.coral : theme.emerald;
+    ctx.shadowColor = theme.borderBright;
+    ctx.fillStyle = state.mode === 'crash' ? theme.coral : theme.borderBright;
     ctx.fillRect(-7, -3, 14, 4);
     ctx.restore();
 
@@ -924,7 +930,7 @@ function createRacewayEngine({ canvas, statusEl }) {
       const bw = tw + 24;
       const bx = cx - bw / 2;
       const by = 8;
-      ctx.fillStyle = 'rgba(10, 14, 30, 0.86)';
+      ctx.fillStyle = theme.bgSolid;
       ctx.strokeStyle = state.bannerColor;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
