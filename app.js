@@ -140,6 +140,51 @@ const SHOP_THEMES = [
   },
 ];
 
+const SHOP_VEHICLES = [
+  {
+    id: 'supercar',
+    name: 'Apex Supercar',
+    icon: '🏎️',
+    price: 0,
+    desc: 'Sleek twin-wing neon race car',
+  },
+  {
+    id: 'motorbike',
+    name: 'Cyber Superbike',
+    icon: '🏍️',
+    price: 40,
+    desc: 'Agile neon street bike with twin turbo exhaust',
+  },
+  {
+    id: 'truck',
+    name: 'Titan Rig',
+    icon: '🚚',
+    price: 80,
+    desc: 'Heavy armoured cyber hauler with roof beacons',
+  },
+  {
+    id: 'muscle',
+    name: 'Neon Interceptor',
+    icon: '🚔',
+    price: 120,
+    desc: 'Widebody cyber pursuit coupe with roof lightbar',
+  },
+  {
+    id: 'hovercraft',
+    name: 'Hyper Hoverjet',
+    icon: '🛸',
+    price: 150,
+    desc: 'Twin-thruster anti-gravity plasma racer',
+  },
+  {
+    id: 'f1',
+    name: 'Quantum F1',
+    icon: '🏁',
+    price: 250,
+    desc: 'Open-wheel championship formula racer',
+  },
+];
+
 const DYNAMIC_TIERS = ['simple', 'standard', 'extension'];
 const DYNAMIC_STEP_THRESHOLD = 2;
 
@@ -357,6 +402,7 @@ const els = {
   shopModal: document.getElementById('shop-modal'),
   closeShopBtn: document.getElementById('close-shop-btn'),
   shopBalancePill: document.getElementById('shop-balance-pill'),
+  shopVehiclesGrid: document.getElementById('shop-vehicles-grid'),
   shopThemesGrid: document.getElementById('shop-themes-grid'),
   shopIconsGrid: document.getElementById('shop-icons-grid'),
 };
@@ -383,6 +429,8 @@ function createEmptyProfile() {
     ownedIcons: [],
     ownedThemes: ['gaming'],
     activeTheme: 'gaming',
+    ownedVehicles: ['supercar'],
+    activeVehicle: 'supercar',
     totalRuns: 0,
     totalScoreSum: 0,
     allTimeBests: {},
@@ -406,12 +454,23 @@ function normalizeProfile(raw) {
       ? parsed.activeTheme
       : 'gaming';
 
+  const validVehicleIds = new Set(SHOP_VEHICLES.map((v) => v.id));
+  const ownedVehicles = Array.isArray(parsed.ownedVehicles)
+    ? Array.from(new Set(['supercar', ...parsed.ownedVehicles.filter((id) => validVehicleIds.has(id))]))
+    : ['supercar'];
+  const activeVehicle =
+    validVehicleIds.has(parsed.activeVehicle) && ownedVehicles.includes(parsed.activeVehicle)
+      ? parsed.activeVehicle
+      : 'supercar';
+
   return {
     avatar: validAvatars.has(parsed.avatar) ? parsed.avatar : PROFILE_ICONS[0].icon,
     coins: Math.max(0, Math.floor(Number(parsed.coins) || 0)),
     ownedIcons,
     ownedThemes,
     activeTheme,
+    ownedVehicles,
+    activeVehicle,
     totalRuns: Number(parsed.totalRuns) || 0,
     totalScoreSum: Number(parsed.totalScoreSum) || 0,
     allTimeBests: parsed.allTimeBests || {},
@@ -520,6 +579,15 @@ function saveProfile(profile) {
 function applyActiveTheme() {
   const profile = loadProfile();
   document.documentElement.setAttribute('data-theme', profile.activeTheme || 'gaming');
+  if (typeof heroRaceway !== 'undefined') heroRaceway.setVehicle(profile.activeVehicle || 'supercar');
+  if (typeof motionWorld !== 'undefined') motionWorld.setVehicle(profile.activeVehicle || 'supercar');
+}
+
+function applyActiveVehicle() {
+  const profile = loadProfile();
+  const vId = profile.activeVehicle || 'supercar';
+  if (typeof heroRaceway !== 'undefined') heroRaceway.setVehicle(vId);
+  if (typeof motionWorld !== 'undefined') motionWorld.setVehicle(vId);
 }
 
 function updateTopbarProfile() {
@@ -571,6 +639,67 @@ function renderShopModal() {
   const profile = loadProfile();
 
   els.shopBalancePill.textContent = `🥇 ${profile.coins.toLocaleString()} Medal${profile.coins === 1 ? '' : 's'}`;
+
+  // Render Raceway Vehicles
+  els.shopVehiclesGrid.innerHTML = '';
+  SHOP_VEHICLES.forEach((vehicle) => {
+    const owned = profile.ownedVehicles.includes(vehicle.id);
+    const active = profile.activeVehicle === vehicle.id;
+    const canAfford = profile.coins >= vehicle.price;
+
+    const card = document.createElement('div');
+    card.className = `shop-item-card${active ? ' is-active' : ''}`;
+    card.innerHTML = `
+      <div>
+        <div class="shop-theme-top">
+          <span class="shop-theme-title-row">
+            <span aria-hidden="true">${vehicle.icon}</span>
+            <span>${vehicle.name}</span>
+          </span>
+        </div>
+        <p class="shop-item-desc">${vehicle.desc}</p>
+      </div>
+      <button type="button" class="shop-action-btn"></button>
+    `;
+
+    const btn = card.querySelector('.shop-action-btn');
+    if (active) {
+      btn.classList.add('equipped');
+      btn.disabled = true;
+      btn.textContent = '✓ Equipped';
+    } else if (owned) {
+      btn.classList.add('apply');
+      btn.textContent = 'Equip Vehicle';
+      btn.addEventListener('click', () => {
+        const current = loadProfile();
+        current.activeVehicle = vehicle.id;
+        saveProfile(current);
+        applyActiveVehicle();
+        playTone('correct');
+        renderShopModal();
+      });
+    } else {
+      btn.classList.add('buy');
+      btn.disabled = !canAfford;
+      btn.textContent = `Buy • ${vehicle.price} 🥇`;
+      btn.addEventListener('click', () => {
+        const current = loadProfile();
+        if (current.coins < vehicle.price) return;
+        current.coins -= vehicle.price;
+        if (!current.ownedVehicles.includes(vehicle.id)) {
+          current.ownedVehicles.push(vehicle.id);
+        }
+        current.activeVehicle = vehicle.id;
+        saveProfile(current);
+        applyActiveVehicle();
+        updateTopbarCoins();
+        playTone('finish');
+        renderShopModal();
+      });
+    }
+
+    els.shopVehiclesGrid.appendChild(card);
+  });
 
   // Render Themes
   els.shopThemesGrid.innerHTML = '';
@@ -2789,6 +2918,7 @@ renderDifficultySelector();
 renderGroupDifficultyModeSelector();
 renderGroupQuestionModeSelector();
 updateSelectionSummary();
+applyActiveVehicle();
 heroRaceway.start();
 updateTopbarProfile();
 updateTopbarCoins();

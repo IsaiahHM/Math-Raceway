@@ -28,6 +28,7 @@ function createRacewayEngine({ canvas, statusEl }) {
 
   const state = {
     mode: 'cruise', // 'cruise' | 'boost' | 'crash'
+    vehicle: 'supercar', // 'supercar' | 'motorbike' | 'truck' | 'muscle' | 'hovercraft' | 'f1'
     worldZ: 0,
     time: 0,
     speedMult: 1.0,
@@ -813,15 +814,20 @@ function createRacewayEngine({ canvas, statusEl }) {
     }
     ctx.restore();
 
-    // 9. Hero Futuristic Supercar
+    // 9. Hero Vehicle (3rd-person rear chase view)
     const heroPos = projectTrack(state.carLaneX, 0.07);
-    const bob = Math.sin(state.time * 16) * 0.9;
+    const isHover = state.vehicle === 'hovercraft';
+    const bob = isHover ? Math.sin(state.time * 5) * 3.2 - 5 : Math.sin(state.time * 16) * 0.9;
     const carX = heroPos.x;
     const carY = heroPos.y - 8 + bob;
+    const strokeCol =
+      state.mode === 'crash' ? theme.coral : state.mode === 'boost' ? theme.emerald : theme.textMuted;
+    const glowCol =
+      state.mode === 'crash' ? theme.coral : state.boostPulse > 0 ? theme.emerald : theme.accent;
 
     ctx.save();
     ctx.translate(carX, carY);
-    ctx.rotate(state.carRoll);
+    ctx.rotate(state.carRoll * (state.vehicle === 'motorbike' ? 1.65 : 1));
 
     // Headlight beam cones
     ctx.save();
@@ -840,70 +846,195 @@ function createRacewayEngine({ canvas, statusEl }) {
     ctx.restore();
 
     // Neon underglow
-    const glow = ctx.createRadialGradient(0, 6, 4, 0, 6, 44);
-    glow.addColorStop(
-      0,
-      state.mode === 'crash' ? theme.coral : state.boostPulse > 0 ? theme.emerald : theme.accent
-    );
+    const glow = ctx.createRadialGradient(0, 6, 4, 0, 6, isHover ? 52 : 44);
+    glow.addColorStop(0, glowCol);
     glow.addColorStop(0.55, theme.accent2);
     glow.addColorStop(1, 'transparent');
     ctx.fillStyle = glow;
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = isHover ? 0.8 : 0.65;
     ctx.beginPath();
-    ctx.ellipse(0, 7, 42, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, isHover ? 11 : 7, isHover ? 48 : 42, 11, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    // Rear wheels
-    ctx.fillStyle = theme.bgSolid;
-    ctx.fillRect(-35, -3, 10, 13);
-    ctx.fillRect(25, -3, 10, 13);
+    if (state.vehicle === 'motorbike') {
+      // Wide rear tire
+      ctx.fillStyle = theme.bgSolid;
+      ctx.fillRect(-5, -4, 10, 14);
+      // Tail fairing + twin exhausts
+      ctx.fillStyle = theme.bgCard;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-12, 4);
+      ctx.lineTo(-9, -16);
+      ctx.lineTo(0, -23);
+      ctx.lineTo(9, -16);
+      ctx.lineTo(12, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Rider helmet & visor
+      ctx.fillStyle = theme.bgSolid;
+      ctx.strokeStyle = theme.accent2;
+      ctx.beginPath();
+      ctx.arc(0, -27, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Tail-light bar
+      ctx.shadowColor = theme.accent;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(-6, -12, 12, 4);
+    } else if (state.vehicle === 'truck') {
+      // Dual rear wheels
+      ctx.fillStyle = theme.bgSolid;
+      ctx.fillRect(-34, -4, 12, 14);
+      ctx.fillRect(22, -4, 12, 14);
+      // Armoured cargo box
+      ctx.fillStyle = theme.bgInset;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2;
+      ctx.fillRect(-29, -38, 58, 42);
+      ctx.strokeRect(-29, -38, 58, 42);
+      // Exhaust stacks
+      ctx.fillStyle = theme.textMuted;
+      ctx.fillRect(-26, -45, 3, 7);
+      ctx.fillRect(23, -45, 3, 7);
+      // Roof beacons
+      ctx.fillStyle = theme.borderBright;
+      ctx.fillRect(-22, -41, 8, 3);
+      ctx.fillRect(14, -41, 8, 3);
+      // Rear chevron & tail lights
+      ctx.shadowColor = theme.accent;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(-25, -8, 14, 5);
+      ctx.fillRect(11, -8, 14, 5);
+      ctx.fillStyle = theme.borderBright;
+      ctx.fillRect(-7, -7, 14, 4);
+    } else if (state.vehicle === 'hovercraft') {
+      // Angled twin wings
+      ctx.fillStyle = theme.bgCard;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-42, 0);
+      ctx.lineTo(-22, -12);
+      ctx.lineTo(22, -12);
+      ctx.lineTo(42, 0);
+      ctx.lineTo(26, 7);
+      ctx.lineTo(-26, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Central cockpit pod
+      ctx.fillStyle = theme.bgSolid;
+      ctx.strokeStyle = theme.accent2;
+      ctx.beginPath();
+      ctx.moveTo(-14, -10);
+      ctx.lineTo(-8, -22);
+      ctx.lineTo(8, -22);
+      ctx.lineTo(14, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Twin plasma thruster rings
+      ctx.shadowColor = glowCol;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = theme.borderBright;
+      ctx.beginPath();
+      ctx.arc(-18, 0, 5.5, 0, Math.PI * 2);
+      ctx.arc(18, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (state.vehicle === 'f1') {
+      // Wide open-wheel rear slicks
+      ctx.fillStyle = theme.bgSolid;
+      ctx.fillRect(-38, -6, 13, 16);
+      ctx.fillRect(25, -6, 13, 16);
+      // Narrow aero fuselage
+      ctx.fillStyle = theme.bgCard;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-22, 6);
+      ctx.lineTo(-14, -11);
+      ctx.lineTo(-6, -21);
+      ctx.lineTo(6, -21);
+      ctx.lineTo(14, -11);
+      ctx.lineTo(22, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Tall F1 rear wing
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(-30, -25, 60, 4);
+      ctx.fillRect(-10, -21, 3, 8);
+      ctx.fillRect(7, -21, 3, 8);
+      // Rain/ERS central beacon
+      ctx.shadowColor = theme.accent;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(-3, -4, 6, 7);
+    } else {
+      // 'supercar' & 'muscle' (Neon Interceptor)
+      ctx.fillStyle = theme.bgSolid;
+      ctx.fillRect(-35, -3, 10, 13);
+      ctx.fillRect(25, -3, 10, 13);
 
-    // Main low-slung supercar chassis
-    ctx.fillStyle = theme.bgCard;
-    ctx.strokeStyle =
-      state.mode === 'crash' ? theme.coral : state.mode === 'boost' ? theme.emerald : theme.textMuted;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-32, 6);
-    ctx.lineTo(-28, -11);
-    ctx.lineTo(-16, -15);
-    ctx.lineTo(16, -15);
-    ctx.lineTo(28, -11);
-    ctx.lineTo(32, 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+      ctx.fillStyle = theme.bgCard;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-32, 6);
+      ctx.lineTo(-28, -11);
+      ctx.lineTo(-16, -15);
+      ctx.lineTo(16, -15);
+      ctx.lineTo(28, -11);
+      ctx.lineTo(32, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    // Aerodynamic cockpit canopy
-    ctx.fillStyle = theme.bgSolid;
-    ctx.strokeStyle = theme.accent2;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(-17, -14);
-    ctx.lineTo(-11, -24);
-    ctx.lineTo(11, -24);
-    ctx.lineTo(17, -14);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+      // Canopy
+      ctx.fillStyle = theme.bgSolid;
+      ctx.strokeStyle = theme.accent2;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-17, -14);
+      ctx.lineTo(-11, -24);
+      ctx.lineTo(11, -24);
+      ctx.lineTo(17, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    // Rear wing / spoiler
-    ctx.fillStyle = theme.accent;
-    ctx.fillRect(-29, -20, 58, 3.5);
-    ctx.fillRect(-22, -17, 3, 5);
-    ctx.fillRect(19, -17, 3, 5);
+      if (state.vehicle === 'muscle') {
+        // Flashing interceptor roof lightbar
+        const flashLeft = Math.floor(state.time * 8) % 2 === 0;
+        ctx.fillStyle = flashLeft ? theme.accent : theme.borderBright;
+        ctx.fillRect(-11, -27, 10, 3);
+        ctx.fillStyle = flashLeft ? theme.borderBright : theme.accent;
+        ctx.fillRect(1, -27, 10, 3);
+      } else {
+        // Rear wing / spoiler
+        ctx.fillStyle = theme.accent;
+        ctx.fillRect(-29, -20, 58, 3.5);
+        ctx.fillRect(-22, -17, 3, 5);
+        ctx.fillRect(19, -17, 3, 5);
+      }
 
-    // Twin glowing tail-light bars + centre diffuser
-    ctx.shadowColor = theme.accent;
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = theme.accent;
-    ctx.fillRect(-27, -6, 15, 4);
-    ctx.fillRect(12, -6, 15, 4);
+      // Twin glowing tail-light bars + centre diffuser
+      ctx.shadowColor = theme.accent;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(-27, -6, 15, 4);
+      ctx.fillRect(12, -6, 15, 4);
 
-    ctx.shadowColor = theme.borderBright;
-    ctx.fillStyle = state.mode === 'crash' ? theme.coral : theme.borderBright;
-    ctx.fillRect(-7, -3, 14, 4);
+      ctx.shadowColor = theme.borderBright;
+      ctx.fillStyle = state.mode === 'crash' ? theme.coral : theme.borderBright;
+      ctx.fillRect(-7, -3, 14, 4);
+    }
     ctx.restore();
 
     // 10. Foreground traffic
@@ -970,6 +1101,10 @@ function createRacewayEngine({ canvas, statusEl }) {
     }
   }
 
+  function setVehicle(id) {
+    state.vehicle = id || 'supercar';
+  }
+
   return {
     start,
     stop,
@@ -977,6 +1112,7 @@ function createRacewayEngine({ canvas, statusEl }) {
     onNewQuestion,
     triggerBoost,
     triggerCrash,
+    setVehicle,
   };
 }
 
@@ -989,5 +1125,6 @@ export function createHeroRaceway({ canvas }) {
   return {
     start: engine.start,
     stop: engine.stop,
+    setVehicle: engine.setVehicle,
   };
 }
