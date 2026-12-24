@@ -741,8 +741,9 @@ export function createMotionWorld({ canvas, statusEl, speedEl }) {
 }
 
 /**
- * Hero Raceway Loop — 3rd-Person Futuristic City Car-Racing Animation
- * Matches the active website theme and perspective style of the quiz world.
+ * Hero Raceway Loop — 3rd-Person Futuristic City Highway & Traffic Weaving
+ * Renders a realistic 3-lane neon highway with overhead gantries, city towers,
+ * and a hero supercar actively weaving around cars, trucks, and bikes.
  */
 export function createHeroRaceway({ canvas }) {
   if (!canvas) {
@@ -755,19 +756,35 @@ export function createHeroRaceway({ canvas }) {
   let width = 760;
   let height = 165;
 
+  const LANES = [-0.64, 0, 0.64];
+
   const state = {
     worldZ: 0,
     time: 0,
+    carLaneX: 0,
+    targetLaneIdx: 1,
+    carVelX: 0,
+    carRoll: 0,
+    boostPulse: 0,
     particles: [],
+    trails: [],
+    traffic: [],
+    spawnTimer: 0.25,
+    skyTraffic: Array.from({ length: 5 }, (_, i) => ({
+      x: (i * 0.23) % 1,
+      y: 0.08 + (i % 3) * 0.06,
+      dir: i % 2 === 0 ? 1 : -1,
+      speed: 0.04 + (i % 3) * 0.025,
+    })),
   };
 
   // Fixed futuristic skyline silhouettes across the horizon
   const skyline = [
-    { x: 0.03, w: 0.045, h: 0.24, winColor: 'accent2' },
-    { x: 0.08, w: 0.055, h: 0.36, winColor: 'accent', spire: true },
-    { x: 0.145, w: 0.04, h: 0.20, winColor: 'emerald' },
-    { x: 0.195, w: 0.06, h: 0.31, winColor: 'accent2' },
-    { x: 0.27, w: 0.042, h: 0.22, winColor: 'accent' },
+    { x: 0.02, w: 0.045, h: 0.24, winColor: 'accent2' },
+    { x: 0.075, w: 0.055, h: 0.36, winColor: 'accent', spire: true },
+    { x: 0.14, w: 0.04, h: 0.20, winColor: 'emerald' },
+    { x: 0.19, w: 0.06, h: 0.31, winColor: 'accent2' },
+    { x: 0.265, w: 0.042, h: 0.22, winColor: 'accent' },
     { x: 0.685, w: 0.045, h: 0.23, winColor: 'accent' },
     { x: 0.74, w: 0.06, h: 0.33, winColor: 'accent2', spire: true },
     { x: 0.81, w: 0.042, h: 0.19, winColor: 'emerald' },
@@ -784,6 +801,12 @@ export function createHeroRaceway({ canvas }) {
     alt: i % 3,
   }));
 
+  // Overhead neon highway gantries
+  const gantries = [
+    { z: 0.25 },
+    { z: 0.75 },
+  ];
+
   function readTheme() {
     const cs = getComputedStyle(document.documentElement);
     const val = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
@@ -794,6 +817,7 @@ export function createHeroRaceway({ canvas }) {
       accent2: val('--accent-2', '#a855f7'),
       emerald: val('--emerald', '#a3e635'),
       amber: val('--amber', '#facc15'),
+      coral: val('--coral', '#fb7185'),
       textMain: val('--text-main', '#fdf4ff'),
       textMuted: val('--text-muted', '#bae6fd'),
     };
@@ -818,40 +842,167 @@ export function createHeroRaceway({ canvas }) {
   }
 
   function projectTrack(laneX, z) {
-    const horizonY = height * 0.36;
+    const horizonY = height * 0.35;
     const groundBottomY = height + 4;
-    const p = Math.pow(Math.max(0, 1 - z), 1.65);
+    const p = Math.pow(Math.max(0, 1 - z), 1.7);
     const sy = horizonY + (groundBottomY - horizonY) * p;
-    const halfTrackW = 18 + (width * 0.32 - 18) * p;
+    const halfTrackW = 20 + (width * 0.36 - 20) * p;
     const sx = width * 0.5 + laneX * halfTrackW;
-    const scale = 0.14 + 0.86 * p;
+    const scale = 0.13 + 0.87 * p;
     return { x: sx, y: sy, scale, p };
+  }
+
+  function spawnTrafficVehicle() {
+    // Pick a lane that doesn't already have a vehicle near the horizon
+    const openLanes = [0, 1, 2].filter(
+      (idx) => !state.traffic.some((v) => v.laneIdx === idx && v.z > 0.68)
+    );
+    if (openLanes.length === 0) return;
+
+    // Never block all 3 lanes at the same depth
+    const nearHorizonCount = state.traffic.filter((v) => v.z > 0.62).length;
+    if (nearHorizonCount >= 2) return;
+
+    const laneIdx = openLanes[Math.floor(Math.random() * openLanes.length)];
+    const roll = Math.random();
+    let type = 'car';
+    let relSpeed = 0.44 + Math.random() * 0.12;
+    let palette = 'cyan';
+
+    if (roll < 0.28) {
+      type = 'truck';
+      relSpeed = 0.52 + Math.random() * 0.08; // Trucks move slower so hero overtakes faster
+      palette = 'amber';
+    } else if (roll < 0.56) {
+      type = 'bike';
+      relSpeed = 0.36 + Math.random() * 0.12; // Bikes are agile & slightly faster
+      palette = 'emerald';
+    } else {
+      palette = Math.random() < 0.5 ? 'cyan' : 'purple';
+    }
+
+    state.traffic.push({
+      type,
+      laneIdx,
+      laneX: LANES[laneIdx],
+      z: 0.98,
+      relSpeed,
+      palette,
+      bobOffset: Math.random() * Math.PI * 2,
+    });
+  }
+
+  // Seed initial traffic so the highway feels alive immediately
+  function seedTraffic() {
+    if (state.traffic.length > 0) return;
+    state.traffic.push(
+      { type: 'truck', laneIdx: 0, laneX: LANES[0], z: 0.52, relSpeed: 0.52, palette: 'amber', bobOffset: 0 },
+      { type: 'car', laneIdx: 2, laneX: LANES[2], z: 0.72, relSpeed: 0.45, palette: 'cyan', bobOffset: 1.5 },
+      { type: 'bike', laneIdx: 1, laneX: LANES[1], z: 0.88, relSpeed: 0.38, palette: 'emerald', bobOffset: 3.1 }
+    );
+  }
+  seedTraffic();
+
+  function chooseSafeLane() {
+    // Check if any vehicle in our current target lane is getting close
+    const scoreLane = (idx) => {
+      let minZ = 99;
+      for (const v of state.traffic) {
+        if (v.laneIdx === idx && v.z > 0.02) {
+          if (v.z < minZ) minZ = v.z;
+        }
+      }
+      return minZ;
+    };
+
+    const currentClearance = scoreLane(state.targetLaneIdx);
+    if (currentClearance < 0.48) {
+      // Find the adjacent lane (preferring 1-lane hop) with the best clearance
+      const candidates = [0, 1, 2].filter((idx) => idx !== state.targetLaneIdx);
+      candidates.sort((a, b) => {
+        const distDiff = Math.abs(a - state.targetLaneIdx) - Math.abs(b - state.targetLaneIdx);
+        const clearA = scoreLane(a);
+        const clearB = scoreLane(b);
+        if (clearA > 0.45 && clearB > 0.45 && distDiff !== 0) return distDiff;
+        return clearB - clearA;
+      });
+      const best = candidates[0];
+      if (scoreLane(best) > currentClearance + 0.08) {
+        state.targetLaneIdx = best;
+        state.boostPulse = 0.45;
+      }
+    }
   }
 
   function update(dt) {
     state.time += dt;
-    state.worldZ += dt * 1.95;
+    state.worldZ += dt * 2.25;
+    if (state.boostPulse > 0) state.boostPulse = Math.max(0, state.boostPulse - dt);
+
+    for (const s of state.skyTraffic) {
+      s.x = (s.x + s.dir * s.speed * dt + 1) % 1;
+    }
 
     for (const t of towers) {
-      t.z -= dt * 0.52;
+      t.z -= dt * 0.56;
       if (t.z < 0) t.z += 1;
     }
 
-    const carSway = Math.sin(state.time * 1.7) * 0.08;
-    const carX = width * 0.5 + carSway * width * 0.28;
-    const carY = height - 22;
-    if (Math.random() < dt * 42) {
+    for (const g of gantries) {
+      g.z -= dt * 0.56;
+      if (g.z < 0) g.z += 1;
+    }
+
+    // Spawn & advance traffic
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+      spawnTrafficVehicle();
+      state.spawnTimer = 0.55 + Math.random() * 0.45;
+    }
+
+    for (const v of state.traffic) {
+      v.z -= dt * v.relSpeed;
+    }
+    state.traffic = state.traffic.filter((v) => v.z > -0.08);
+
+    // AI steering to avoid and weave around traffic
+    chooseSafeLane();
+    const targetX = LANES[state.targetLaneIdx];
+    const dx = targetX - state.carLaneX;
+    state.carVelX += (dx * 11 - state.carVelX * 6.5) * dt;
+    state.carLaneX += state.carVelX * dt;
+    state.carRoll = Math.max(-0.22, Math.min(0.22, state.carVelX * 0.12));
+
+    // Hero exhaust & light trails
+    const heroPos = projectTrack(state.carLaneX, 0.07);
+    const carX = heroPos.x;
+    const carY = heroPos.y - 8;
+
+    state.trails.push({
+      xL: carX - 18,
+      xR: carX + 18,
+      y: carY + 1,
+      life: 0,
+      maxLife: 0.22,
+    });
+    state.trails.forEach((tr) => {
+      tr.life += dt;
+      tr.y += dt * 75;
+    });
+    state.trails = state.trails.filter((tr) => tr.life < tr.maxLife);
+
+    if (Math.random() < dt * (state.boostPulse > 0 ? 68 : 42)) {
       const theme = readTheme();
-      const side = Math.random() < 0.5 ? -18 : 18;
+      const side = Math.random() < 0.5 ? -16 : 16;
       state.particles.push({
         x: carX + side + (Math.random() - 0.5) * 4,
-        y: carY + 3,
-        vx: side * 0.6 + (Math.random() - 0.5) * 18,
-        vy: 18 + Math.random() * 24,
+        y: carY + 2,
+        vx: side * 0.45 + (Math.random() - 0.5) * 16,
+        vy: 22 + Math.random() * 26,
         life: 0,
-        maxLife: 0.28 + Math.random() * 0.18,
-        color: Math.random() < 0.5 ? theme.accent : theme.textMuted,
-        size: 1.8 + Math.random() * 2.2,
+        maxLife: 0.24 + Math.random() * 0.16,
+        color: state.boostPulse > 0 ? theme.emerald : Math.random() < 0.5 ? theme.accent : theme.textMuted,
+        size: 1.6 + Math.random() * 2.2,
       });
     }
 
@@ -863,30 +1014,161 @@ export function createHeroRaceway({ canvas }) {
     state.particles = state.particles.filter((p) => p.life < p.maxLife);
   }
 
+  function drawTrafficVehicle(v, theme) {
+    const pos = projectTrack(v.laneX, v.z);
+    const s = pos.scale;
+    const bob = Math.sin(state.time * 9 + v.bobOffset) * 0.8 * s;
+    const vx = pos.x;
+    const vy = pos.y + bob;
+    const alpha = Math.min(1, Math.max(0.2, (1 - v.z) * 2.1));
+
+    const accentColor =
+      v.palette === 'amber'
+        ? theme.amber
+        : v.palette === 'emerald'
+          ? theme.emerald
+          : v.palette === 'purple'
+            ? theme.accent2
+            : theme.textMuted;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(vx, vy);
+
+    // Ground shadow + headlight cone ahead
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2 * s, 26 * s, 5 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (v.type === 'truck') {
+      // Heavy futuristic semi-truck (rear view)
+      const w = 48 * s;
+      const h = 44 * s;
+
+      // Wheels
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-w * 0.52, -9 * s, 8 * s, 11 * s);
+      ctx.fillRect(w * 0.52 - 8 * s, -9 * s, 8 * s, 11 * s);
+
+      // Trailer container
+      ctx.fillStyle = '#18102e';
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = Math.max(1, 1.8 * s);
+      ctx.fillRect(-w * 0.46, -h, w * 0.92, h - 5 * s);
+      ctx.strokeRect(-w * 0.46, -h, w * 0.92, h - 5 * s);
+
+      // Container vertical ribs + neon chevron
+      ctx.globalAlpha = alpha * 0.45;
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(-w * 0.25, -h + 4 * s, 2 * s, h - 14 * s);
+      ctx.fillRect(w * 0.25, -h + 4 * s, 2 * s, h - 14 * s);
+      ctx.globalAlpha = alpha;
+
+      // Roof clearance beacons
+      ctx.fillStyle = theme.amber;
+      ctx.fillRect(-w * 0.36, -h - 2.5 * s, 6 * s, 2.5 * s);
+      ctx.fillRect(w * 0.36 - 6 * s, -h - 2.5 * s, 6 * s, 2.5 * s);
+
+      // Wide red/pink tail lights
+      ctx.fillStyle = theme.coral;
+      ctx.fillRect(-w * 0.42, -11 * s, 11 * s, 4 * s);
+      ctx.fillRect(w * 0.42 - 11 * s, -11 * s, 11 * s, 4 * s);
+    } else if (v.type === 'bike') {
+      // Sleek cyber superbike (rear view)
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-3.5 * s, -10 * s, 7 * s, 12 * s);
+
+      // Fairing + rider silhouette
+      ctx.fillStyle = theme.bgCard;
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = Math.max(1, 1.6 * s);
+      ctx.beginPath();
+      ctx.moveTo(-9 * s, -4 * s);
+      ctx.lineTo(-6 * s, -18 * s);
+      ctx.lineTo(0, -24 * s);
+      ctx.lineTo(6 * s, -18 * s);
+      ctx.lineTo(9 * s, -4 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Rider helmet
+      ctx.fillStyle = accentColor;
+      ctx.beginPath();
+      ctx.arc(0, -25 * s, 4.2 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Single bright tail-light
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(-4 * s, -12 * s, 8 * s, 3 * s);
+    } else {
+      // Traffic sedan / coupe (rear view)
+      const w = 42 * s;
+
+      // Wheels
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-w * 0.52, -7 * s, 7 * s, 9 * s);
+      ctx.fillRect(w * 0.52 - 7 * s, -7 * s, 7 * s, 9 * s);
+
+      // Body
+      ctx.fillStyle = theme.bgCard;
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = Math.max(1, 1.6 * s);
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.48, -1 * s);
+      ctx.lineTo(-w * 0.43, -13 * s);
+      ctx.lineTo(-w * 0.25, -21 * s);
+      ctx.lineTo(w * 0.25, -21 * s);
+      ctx.lineTo(w * 0.43, -13 * s);
+      ctx.lineTo(w * 0.48, -1 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Rear window
+      ctx.fillStyle = theme.bgSolid;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.28, -13 * s);
+      ctx.lineTo(-w * 0.2, -19.5 * s);
+      ctx.lineTo(w * 0.2, -19.5 * s);
+      ctx.lineTo(w * 0.28, -13 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tail lights
+      ctx.fillStyle = theme.coral;
+      ctx.fillRect(-w * 0.4, -9.5 * s, 9 * s, 3.2 * s);
+      ctx.fillRect(w * 0.4 - 9 * s, -9.5 * s, 9 * s, 3.2 * s);
+    }
+
+    ctx.restore();
+  }
+
   function draw() {
     const theme = readTheme();
-    const horizonY = height * 0.36;
+    const horizonY = height * 0.35;
     const cx = width * 0.5;
 
-    // 1. Sky gradient
+    // 1. Sky gradient + distant haze
     const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
     skyGrad.addColorStop(0, theme.bgSolid);
-    skyGrad.addColorStop(0.36, theme.bgCard);
+    skyGrad.addColorStop(0.35, theme.bgCard);
     skyGrad.addColorStop(1, theme.bgSolid);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 
     // 2. Glowing Horizon Sun with scanlines
     ctx.save();
-    const sunR = Math.min(36, height * 0.24);
-    const sunGrad = ctx.createRadialGradient(cx, horizonY - 2, 2, cx, horizonY - 2, sunR * 1.45);
+    const sunR = Math.min(34, height * 0.23);
+    const sunGrad = ctx.createRadialGradient(cx, horizonY - 2, 2, cx, horizonY - 2, sunR * 1.5);
     sunGrad.addColorStop(0, theme.accent);
     sunGrad.addColorStop(0.55, theme.accent2);
     sunGrad.addColorStop(1, 'transparent');
     ctx.fillStyle = sunGrad;
-    ctx.globalAlpha = 0.58;
+    ctx.globalAlpha = 0.55;
     ctx.beginPath();
-    ctx.arc(cx, horizonY - 2, sunR * 1.45, Math.PI, 0);
+    ctx.arc(cx, horizonY - 2, sunR * 1.5, Math.PI, 0);
     ctx.fill();
 
     ctx.globalAlpha = 0.78;
@@ -900,6 +1182,15 @@ export function createHeroRaceway({ canvas }) {
     }
     ctx.restore();
 
+    // High-altitude flying traffic light streaks
+    ctx.save();
+    for (const s of state.skyTraffic) {
+      ctx.fillStyle = s.dir > 0 ? theme.textMuted : theme.accent;
+      ctx.globalAlpha = 0.65;
+      ctx.fillRect(s.x * width, s.y * height, 8, 1.6);
+    }
+    ctx.restore();
+
     // 3. Distant Futuristic City Skyline
     ctx.save();
     for (const b of skyline) {
@@ -910,7 +1201,7 @@ export function createHeroRaceway({ canvas }) {
       ctx.fillStyle = theme.bgSolid;
       ctx.strokeStyle = theme.accent2;
       ctx.lineWidth = 1;
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = 0.88;
       ctx.fillRect(bx, by, bw, bh);
       ctx.globalAlpha = 0.45;
       ctx.strokeRect(bx, by, bw, bh);
@@ -922,7 +1213,6 @@ export function createHeroRaceway({ canvas }) {
         ctx.stroke();
       }
 
-      // Lit neon windows
       ctx.fillStyle = theme[b.winColor] || theme.accent;
       ctx.globalAlpha = 0.55;
       const cols = 3;
@@ -948,7 +1238,7 @@ export function createHeroRaceway({ canvas }) {
     ctx.stroke();
     ctx.restore();
 
-    // 5. Perspective Neon Raceway Surface
+    // 5. Perspective 3-Lane Neon Highway Surface
     const tl = projectTrack(-1, 1);
     const tr = projectTrack(1, 1);
     const bl = projectTrack(-1, 0);
@@ -956,8 +1246,8 @@ export function createHeroRaceway({ canvas }) {
 
     ctx.save();
     const roadGrad = ctx.createLinearGradient(0, horizonY, 0, height);
-    roadGrad.addColorStop(0, 'rgba(15, 23, 42, 0.25)');
-    roadGrad.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
+    roadGrad.addColorStop(0, 'rgba(10, 14, 30, 0.35)');
+    roadGrad.addColorStop(1, 'rgba(10, 14, 30, 0.92)');
     ctx.fillStyle = roadGrad;
     ctx.beginPath();
     ctx.moveTo(tl.x, tl.y);
@@ -967,42 +1257,44 @@ export function createHeroRaceway({ canvas }) {
     ctx.closePath();
     ctx.fill();
 
-    // Scrolling cross-grid lines
+    // Scrolling cross-grid lines for speed sensation
     ctx.strokeStyle = theme.accent2;
     ctx.lineWidth = 1;
-    const gridCount = 8;
+    const gridCount = 9;
     for (let i = 0; i < gridCount; i++) {
       const z = ((i / gridCount) - (state.worldZ % 1) + 1) % 1;
       const pL = projectTrack(-1, z);
       const pR = projectTrack(1, z);
-      ctx.globalAlpha = 0.12 + 0.26 * (1 - z);
+      ctx.globalAlpha = 0.08 + 0.18 * (1 - z);
       ctx.beginPath();
       ctx.moveTo(pL.x, pL.y);
       ctx.lineTo(pR.x, pR.y);
       ctx.stroke();
     }
 
-    // Glowing centre dashed lane markers
-    const dashCount = 7;
-    for (let i = 0; i < dashCount; i++) {
-      const z0 = ((i / dashCount) - (state.worldZ % 1) + 1) % 1;
-      const z1 = Math.min(1, z0 + 0.065);
-      if (z1 <= z0) continue;
-      const a = projectTrack(0, z0);
-      const b = projectTrack(0, z1);
-      ctx.strokeStyle = theme.textMuted;
-      ctx.lineWidth = 1.6 + 2.4 * (1 - z0);
-      ctx.globalAlpha = 0.35 + 0.5 * (1 - z0);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
+    // 3-lane dashed dividers (at laneX = -0.33 and +0.33)
+    const dashCount = 8;
+    for (const divX of [-0.33, 0.33]) {
+      for (let i = 0; i < dashCount; i++) {
+        const z0 = ((i / dashCount) - (state.worldZ % 1) + 1) % 1;
+        const z1 = Math.min(1, z0 + 0.055);
+        if (z1 <= z0) continue;
+        const a = projectTrack(divX, z0);
+        const b = projectTrack(divX, z1);
+        ctx.strokeStyle = theme.textMuted;
+        ctx.lineWidth = 1.2 + 1.8 * (1 - z0);
+        ctx.globalAlpha = 0.3 + 0.45 * (1 - z0);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
     }
 
-    // Neon side rails
+    // Neon highway guard rails
     ctx.strokeStyle = theme.accent;
-    ctx.lineWidth = 2.4;
-    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 2.6;
+    ctx.globalAlpha = 0.88;
     ctx.beginPath();
     ctx.moveTo(tl.x, tl.y);
     ctx.lineTo(bl.x, bl.y);
@@ -1011,7 +1303,7 @@ export function createHeroRaceway({ canvas }) {
     ctx.stroke();
     ctx.restore();
 
-    // 6. Rushing 3D Cyber City Towers along both sides of the raceway
+    // 6. Rushing 3D Cyber City Towers & Overhead Gantries
     const sortedTowers = [...towers].sort((a, b) => b.z - a.z);
     ctx.save();
     for (const t of sortedTowers) {
@@ -1022,14 +1314,13 @@ export function createHeroRaceway({ canvas }) {
       const bx = base.x - bw * 0.5;
       const by = base.y - bh;
 
-      ctx.globalAlpha = Math.min(0.95, 0.25 + (1 - t.z) * 0.85);
+      ctx.globalAlpha = Math.min(0.95, 0.22 + (1 - t.z) * 0.85);
       ctx.fillStyle = theme.bgCard;
       ctx.strokeStyle = t.alt === 0 ? theme.accent : t.alt === 1 ? theme.accent2 : theme.textMuted;
       ctx.lineWidth = Math.max(1, 1.8 * base.scale);
       ctx.fillRect(bx, by, bw, bh);
       ctx.strokeRect(bx, by, bw, bh);
 
-      // Neon window strips
       ctx.fillStyle = t.alt === 2 ? theme.emerald : theme.textMuted;
       ctx.globalAlpha *= 0.65;
       const rows = Math.max(2, Math.floor(bh / (11 * base.scale + 2)));
@@ -1040,10 +1331,48 @@ export function createHeroRaceway({ canvas }) {
         }
       }
     }
+
+    for (const g of gantries) {
+      const gL = projectTrack(-1.05, g.z);
+      const gR = projectTrack(1.05, g.z);
+      const archH = 54 * gL.scale;
+      ctx.globalAlpha = Math.min(0.85, 0.2 + (1 - g.z) * 0.75);
+      ctx.strokeStyle = theme.accent2;
+      ctx.lineWidth = Math.max(1.2, 2.6 * gL.scale);
+      ctx.beginPath();
+      ctx.moveTo(gL.x, gL.y);
+      ctx.lineTo(gL.x, gL.y - archH);
+      ctx.lineTo(gR.x, gR.y - archH);
+      ctx.lineTo(gR.x, gR.y);
+      ctx.stroke();
+
+      // Overhead gantry light bar
+      ctx.strokeStyle = theme.textMuted;
+      ctx.lineWidth = Math.max(1, 1.6 * gL.scale);
+      ctx.beginPath();
+      ctx.moveTo(gL.x + (gR.x - gL.x) * 0.25, gL.y - archH);
+      ctx.lineTo(gL.x + (gR.x - gL.x) * 0.75, gR.y - archH);
+      ctx.stroke();
+    }
     ctx.restore();
 
-    // 7. Nitro exhaust particles
+    // 7. Traffic Vehicles (sorted far -> near for proper overlap)
+    const sortedTraffic = [...state.traffic].sort((a, b) => b.z - a.z);
+    for (const v of sortedTraffic) {
+      if (v.z > 0.08) {
+        drawTrafficVehicle(v, theme);
+      }
+    }
+
+    // 8. Hero Tail-Light Trails & Nitro Particles
     ctx.save();
+    for (const tr of state.trails) {
+      const alpha = Math.max(0, 1 - tr.life / tr.maxLife) * 0.45;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(tr.xL - 3, tr.y, 6, 3);
+      ctx.fillRect(tr.xR - 3, tr.y, 6, 3);
+    }
     for (const p of state.particles) {
       const alpha = Math.max(0, 1 - p.life / p.maxLife);
       ctx.globalAlpha = alpha * 0.85;
@@ -1054,23 +1383,38 @@ export function createHeroRaceway({ canvas }) {
     }
     ctx.restore();
 
-    // 8. Futuristic Neon Race Car (3rd-person rear chase view)
-    const sway = Math.sin(state.time * 1.7) * 0.08;
-    const bob = Math.sin(state.time * 14) * 1.1;
-    const carX = cx + sway * width * 0.28;
-    const carY = height - 22 + bob;
+    // 9. Hero Futuristic Supercar (3rd-person rear chase view, banking on lane changes)
+    const heroPos = projectTrack(state.carLaneX, 0.07);
+    const bob = Math.sin(state.time * 16) * 0.9;
+    const carX = heroPos.x;
+    const carY = heroPos.y - 8 + bob;
 
     ctx.save();
     ctx.translate(carX, carY);
-    ctx.rotate(sway * 0.35);
+    ctx.rotate(state.carRoll);
+
+    // Headlight beam cones onto the road ahead
+    ctx.save();
+    const beamGrad = ctx.createLinearGradient(0, -14, 0, -56);
+    beamGrad.addColorStop(0, 'rgba(186, 230, 253, 0.22)');
+    beamGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(-24, -14);
+    ctx.lineTo(-42, -56);
+    ctx.lineTo(42, -56);
+    ctx.lineTo(24, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
 
     // Neon underglow
     const glow = ctx.createRadialGradient(0, 6, 4, 0, 6, 44);
-    glow.addColorStop(0, theme.accent);
+    glow.addColorStop(0, state.boostPulse > 0 ? theme.emerald : theme.accent);
     glow.addColorStop(0.55, theme.accent2);
     glow.addColorStop(1, 'transparent');
     ctx.fillStyle = glow;
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.62;
     ctx.beginPath();
     ctx.ellipse(0, 7, 42, 11, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1081,7 +1425,7 @@ export function createHeroRaceway({ canvas }) {
     ctx.fillRect(-35, -3, 10, 13);
     ctx.fillRect(25, -3, 10, 13);
 
-    // Main low-slung chassis
+    // Main low-slung supercar chassis
     ctx.fillStyle = theme.bgCard;
     ctx.strokeStyle = theme.textMuted;
     ctx.lineWidth = 2;
@@ -1126,6 +1470,13 @@ export function createHeroRaceway({ canvas }) {
     ctx.fillStyle = theme.emerald;
     ctx.fillRect(-7, -3, 14, 4);
     ctx.restore();
+
+    // 10. Foreground traffic (vehicles that have just passed beside the camera)
+    for (const v of sortedTraffic) {
+      if (v.z <= 0.08) {
+        drawTrafficVehicle(v, theme);
+      }
+    }
   }
 
   function tick(ts) {
